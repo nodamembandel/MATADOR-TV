@@ -2,6 +2,7 @@
   "name": "matador-tv-timer",
   "version": "1.0.0",
   "description": "Timer & Stopwatch App for Matador TV",
+  "author": "Matador TV",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -18,10 +19,8 @@
       "target": "nsis"
     }
   },
-  "dependencies": {
-    "electron": "^29.0.0"
-  },
   "devDependencies": {
+    "electron": "^29.0.0",
     "electron-builder": "^24.9.1"
   }
 }
