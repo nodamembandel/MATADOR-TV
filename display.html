@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Matador TV - Display</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: black; color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden; cursor: none;
+        }
+        #tv-text {
+            font-size: 15vw;
+            font-weight: bold; text-align: center;
+            text-transform: uppercase;
+        }
+        .blink-red {
+            color: #ff3333; animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        #tv-logo {
+            position: absolute; top: 40px; right: 50px;
+            height: 80px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <img id="tv-logo" src="" alt="Logo">
+    <div id="tv-text">MATADOR TV</div>
+    <script>
+        const { ipcRenderer } = require('electron');
+        ipcRenderer.on('sync-display', (event, data) => {
+            const tvText = document.getElementById('tv-text');
+            const tvLogo = document.getElementById('tv-logo');
+
+            tvText.innerText = data.text;
+
+            if (data.isBlinking) tvText.classList.add('blink-red');
+            else tvText.classList.remove('blink-red');
+
+            if (data.logoUrl) {
+                tvLogo.src = data.logoUrl;
+                tvLogo.style.display = 'block';
+            } else {
+                tvLogo.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

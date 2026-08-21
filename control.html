@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Matador TV - Operator Panel</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; padding: 20px; color: #333; }
+    .container { max-width: 600px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: auto; }
+    h1 { font-size: 24px; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+    
+    #preview-container {
+        width: 100%; height: 200px; background: black; border: 4px solid #444; border-radius: 8px;
+        color: white; display: flex; justify-content: center; align-items: center;
+        font-size: 32px; font-weight: bold; text-align: center; position: relative; overflow: hidden;
+        margin-bottom: 20px; box-sizing: border-box;
+    }
+    .blink-red { color: #ff3333; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .logo-preview { position: absolute; top: 10px; right: 10px; height: 40px; }
+
+    .control-group { margin-bottom: 15px; }
+    label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; }
+    input, select, button { width: 100%; padding: 12px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    
+    .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-start { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; }
+    .btn-start:hover { background: #0056b3; }
+    .btn-stop { background: #dc3545; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; }
+    .btn-stop:hover { background: #c82333; }
+    .btn-reset { background: #6c757d; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; }
+    .btn-reset:hover { background: #5a6268; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Matador TV - Operator</h1>
+  
+  <label>Preview Layar TV:</label>
+  <div id="preview-container">
+      <img id="prev-logo" class="logo-preview" style="display:none;">
+      <div id="prev-text">MATADOR TV</div>
+  </div>
+
+  <div class="control-group">
+      <label>Mode Tampilan:</label>
+      <select id="mode">
+          <option value="countdown">Countdown Timer</option>
+          <option value="stopwatch">Stopwatch</option>
+          <option value="text">Teks Bebas</option>
+      </select>
+  </div>
+
+  <div id="time-inputs" class="control-group">
+      <label>Set Menit (Untuk Countdown):</label>
+      <input type="number" id="minutes" value="5" min="1">
+  </div>
+
+  <div id="text-inputs" class="control-group" style="display:none;">
+      <label>Input Teks:</label>
+      <input type="text" id="custom-text" placeholder="Masukkan teks info/pengumuman...">
+  </div>
+
+  <div class="control-group">
+      <label>Link Logo (Opsional):</label>
+      <input type="text" id="logo-url" placeholder="Contoh: https://link-gambar.com/logo.png">
+  </div>
+
+  <div class="action-buttons">
+      <button class="btn-start" onclick="start()">▶ START</button>
+      <button class="btn-stop" onclick="stop()">⏸ STOP</button>
+      <button class="btn-reset" onclick="reset()">🔄 RESET</button>
+  </div>
+</div>
+<script>
+  const { ipcRenderer } = require('electron');
+  let timerInterval;
+  let mode = 'countdown';
+  let totalSeconds = 0;
+
+  document.getElementById('mode').addEventListener('change', (e) => {
+      mode = e.target.value;
+      document.getElementById('time-inputs').style.display = (mode === 'text') ? 'none' : 'block';
+      document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
+  });
+
+  function updatePreviewAndTV(text, isBlinking = false) {
+      const prevText = document.getElementById('prev-text');
+      const logoUrl = document.getElementById('logo-url').value;
+      const prevLogo = document.getElementById('prev-logo');
+
+      prevText.innerText = text;
+      if (isBlinking) prevText.classList.add('blink-red');
+      else prevText.classList.remove('blink-red');
+
+      if(logoUrl) { prevLogo.src = logoUrl; prevLogo.style.display = 'block'; }
+      else { prevLogo.style.display = 'none'; }
+
+      ipcRenderer.send('update-display', { text, isBlinking, logoUrl });
+  }
+
+  function formatTime(sec) {
+      let m = Math.floor(sec / 60).toString().padStart(2, '0');
+      let s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+  }
+
+  function start() {
+      clearInterval(timerInterval);
+      if (mode === 'text') {
+          updatePreviewAndTV(document.getElementById('custom-text').value);
+          return;
+      }
+      if (mode === 'countdown') {
+          totalSeconds = parseInt(document.getElementById('minutes').value) * 60;
+      } else {
+          totalSeconds = 0;
+      }
+      updatePreviewAndTV(formatTime(totalSeconds), false);
+      
+      timerInterval = setInterval(() => {
+          if (mode === 'countdown') {
+              totalSeconds--;
+              if (totalSeconds <= 0) {
+                  clearInterval(timerInterval);
+                  updatePreviewAndTV("WAKTU HABIS / TIME IS OVER", true);
+                  return;
+              }
+              let blink = totalSeconds <= 60;
+              updatePreviewAndTV(formatTime(totalSeconds), blink);
+          } else if (mode === 'stopwatch') {
+              totalSeconds++;
+              updatePreviewAndTV(formatTime(totalSeconds), false);
+          }
+      }, 1000);
+  }
+  function stop() { clearInterval(timerInterval); }
+  function reset() {
+      clearInterval(timerInterval);
+      if (mode === 'countdown') {
+          let mins = document.getElementById('minutes').value || 0;
+          updatePreviewAndTV(formatTime(mins * 60), false);
+      } else {
+          updatePreviewAndTV("00:00", false);
+      }
+  }
+</script>
+</body>
+</html>
