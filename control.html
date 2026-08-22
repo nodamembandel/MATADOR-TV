@@ -20,17 +20,17 @@
 
     .control-group { margin-bottom: 15px; }
     label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; }
-    input, select, button { width: 100%; padding: 12px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    input[type="text"], input[type="number"], select { width: 100%; padding: 12px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    input[type="range"] { width: 100%; cursor: pointer; }
     
-    /* Layout untuk Menit & Detik berjejer */
     .time-flex { display: flex; gap: 10px; }
     
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
-    .btn-start { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; }
+    .btn-start { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; padding: 12px; border-radius: 6px; }
     .btn-start:hover { background: #0056b3; }
-    .btn-stop { background: #dc3545; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; }
+    .btn-stop { background: #dc3545; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; padding: 12px; border-radius: 6px; }
     .btn-stop:hover { background: #c82333; }
-    .btn-reset { background: #6c757d; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; }
+    .btn-reset { background: #6c757d; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; padding: 12px; border-radius: 6px; }
     .btn-reset:hover { background: #5a6268; }
   </style>
 </head>
@@ -66,6 +66,12 @@
       <input type="text" id="custom-text" placeholder="Masukkan teks info/pengumuman...">
   </div>
 
+  <!-- SLIDER PENGATUR UKURAN HURUF -->
+  <div class="control-group" style="background: #e9ecef; padding: 15px; border-radius: 8px;">
+      <label>Atur Ukuran Huruf di TV: <span id="font-size-label">30</span></label>
+      <input type="range" id="font-size" min="5" max="50" value="30">
+  </div>
+
   <div class="control-group">
       <label>Link Logo (Opsional):</label>
       <input type="text" id="logo-url" placeholder="Contoh: https://link-gambar.com/logo.png">
@@ -83,24 +89,43 @@
   let timerInterval;
   let mode = 'countdown';
   let totalSeconds = 0;
+  
+  // Variabel untuk menyimpan text yang sedang tampil agar slider bisa di-update real-time
+  let currentText = "MATADOR TV";
+  let currentBlinkStatus = false;
 
+  // Ganti Mode (Otomatis ubah nilai slider default biar operator gak repot)
   document.getElementById('mode').addEventListener('change', (e) => {
       mode = e.target.value;
       document.getElementById('time-inputs').style.display = (mode === 'text') ? 'none' : 'block';
       document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
+      
+      // Jika mode text, ukuran font default sedikit dikecilkan
+      if (mode === 'text') {
+          document.getElementById('font-size').value = 12;
+          document.getElementById('font-size-label').innerText = 12;
+      } else {
+          document.getElementById('font-size').value = 30;
+          document.getElementById('font-size-label').innerText = 30;
+      }
   });
 
-  // Tambahan parameter "isTimer" untuk membedakan ukuran font
-  function updatePreviewAndTV(text, isBlinking = false, isTimer = false) {
+  // Slider digeser -> Langsung update ke TV
+  document.getElementById('font-size').addEventListener('input', (e) => {
+      document.getElementById('font-size-label').innerText = e.target.value;
+      updatePreviewAndTV(currentText, currentBlinkStatus);
+  });
+
+  function updatePreviewAndTV(text, isBlinking = false) {
+      currentText = text;
+      currentBlinkStatus = isBlinking;
+      
       const prevText = document.getElementById('prev-text');
       const logoUrl = document.getElementById('logo-url').value;
       const prevLogo = document.getElementById('prev-logo');
+      const fontSizeVal = document.getElementById('font-size').value;
 
       prevText.innerText = text;
-      
-      // Ubah ukuran font di preview lokal
-      if (isTimer) prevText.style.fontSize = "45px";
-      else prevText.style.fontSize = "24px";
 
       if (isBlinking) prevText.classList.add('blink-red');
       else prevText.classList.remove('blink-red');
@@ -108,8 +133,8 @@
       if(logoUrl) { prevLogo.src = logoUrl; prevLogo.style.display = 'block'; }
       else { prevLogo.style.display = 'none'; }
 
-      // Kirim data ke TV, termasuk status isTimer
-      ipcRenderer.send('update-display', { text, isBlinking, logoUrl, isTimer });
+      // Kirim data ke TV, termasuk nilai Font Size dari slider
+      ipcRenderer.send('update-display', { text, isBlinking, logoUrl, fontSize: fontSizeVal });
   }
 
   function formatTime(sec) {
@@ -121,7 +146,7 @@
   function start() {
       clearInterval(timerInterval);
       if (mode === 'text') {
-          updatePreviewAndTV(document.getElementById('custom-text').value, false, false);
+          updatePreviewAndTV(document.getElementById('custom-text').value, false);
           return;
       }
       
@@ -133,22 +158,21 @@
           totalSeconds = 0;
       }
       
-      updatePreviewAndTV(formatTime(totalSeconds), false, true);
+      updatePreviewAndTV(formatTime(totalSeconds), false);
       
       timerInterval = setInterval(() => {
           if (mode === 'countdown') {
               totalSeconds--;
               if (totalSeconds <= 0) {
                   clearInterval(timerInterval);
-                  // Ketika waktu habis, ubah ke mode text agar muat di layar
-                  updatePreviewAndTV("WAKTU HABIS / TIME IS OVER", true, false); 
+                  updatePreviewAndTV("WAKTU HABIS / TIME IS OVER", true); 
                   return;
               }
               let blink = totalSeconds <= 60;
-              updatePreviewAndTV(formatTime(totalSeconds), blink, true);
+              updatePreviewAndTV(formatTime(totalSeconds), blink);
           } else if (mode === 'stopwatch') {
               totalSeconds++;
-              updatePreviewAndTV(formatTime(totalSeconds), false, true);
+              updatePreviewAndTV(formatTime(totalSeconds), false);
           }
       }, 1000);
   }
@@ -160,11 +184,11 @@
       if (mode === 'countdown') {
           let m = parseInt(document.getElementById('minutes').value) || 0;
           let s = parseInt(document.getElementById('seconds').value) || 0;
-          updatePreviewAndTV(formatTime((m * 60) + s), false, true);
+          updatePreviewAndTV(formatTime((m * 60) + s), false);
       } else if (mode === 'stopwatch') {
-          updatePreviewAndTV("00:00", false, true);
+          updatePreviewAndTV("00:00", false);
       } else {
-          updatePreviewAndTV("MATADOR TV", false, false);
+          updatePreviewAndTV("MATADOR TV", false);
       }
   }
 </script>
