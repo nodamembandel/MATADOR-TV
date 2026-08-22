@@ -12,9 +12,10 @@
             overflow: hidden; cursor: none;
         }
         #tv-text {
-            font-size: 15vw;
             font-weight: bold; text-align: center;
             text-transform: uppercase;
+            font-size: 12vw; /* Ukuran default untuk Teks (aman tidak terpotong) */
+            transition: font-size 0.3s ease;
         }
         .blink-red {
             color: #ff3333; animation: blink 1s infinite;
@@ -33,13 +34,22 @@
 <body>
     <img id="tv-logo" src="" alt="Logo">
     <div id="tv-text">MATADOR TV</div>
+    
     <script>
         const { ipcRenderer } = require('electron');
+        
         ipcRenderer.on('sync-display', (event, data) => {
             const tvText = document.getElementById('tv-text');
             const tvLogo = document.getElementById('tv-logo');
 
             tvText.innerText = data.text;
+
+            // Jika mode timer (angka), font dibesarkan ekstrem. Jika teks, ukuran normal.
+            if (data.isTimer) {
+                tvText.style.fontSize = '30vw';
+            } else {
+                tvText.style.fontSize = '12vw';
+            }
 
             if (data.isBlinking) tvText.classList.add('blink-red');
             else tvText.classList.remove('blink-red');
