@@ -11,7 +11,7 @@
     #preview-container {
         width: 100%; height: 200px; background: black; border: 4px solid #444; border-radius: 8px;
         color: white; display: flex; justify-content: center; align-items: center;
-        font-size: 32px; font-weight: bold; text-align: center; position: relative; overflow: hidden;
+        font-weight: bold; text-align: center; position: relative; overflow: hidden;
         margin-bottom: 20px; box-sizing: border-box;
     }
     .blink-red { color: #ff3333; animation: blink 1s infinite; }
@@ -21,6 +21,9 @@
     .control-group { margin-bottom: 15px; }
     label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 14px; }
     input, select, button { width: 100%; padding: 12px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; }
+    
+    /* Layout untuk Menit & Detik berjejer */
+    .time-flex { display: flex; gap: 10px; }
     
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
     .btn-start { background: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; }
@@ -38,7 +41,7 @@
   <label>Preview Layar TV:</label>
   <div id="preview-container">
       <img id="prev-logo" class="logo-preview" style="display:none;">
-      <div id="prev-text">MATADOR TV</div>
+      <div id="prev-text" style="font-size: 24px;">MATADOR TV</div>
   </div>
 
   <div class="control-group">
@@ -51,8 +54,11 @@
   </div>
 
   <div id="time-inputs" class="control-group">
-      <label>Set Menit (Untuk Countdown):</label>
-      <input type="number" id="minutes" value="5" min="1">
+      <label>Set Waktu (Untuk Countdown):</label>
+      <div class="time-flex">
+          <input type="number" id="minutes" value="1" min="0" placeholder="Menit">
+          <input type="number" id="seconds" value="30" min="0" max="59" placeholder="Detik">
+      </div>
   </div>
 
   <div id="text-inputs" class="control-group" style="display:none;">
@@ -71,6 +77,7 @@
       <button class="btn-reset" onclick="reset()">🔄 RESET</button>
   </div>
 </div>
+
 <script>
   const { ipcRenderer } = require('electron');
   let timerInterval;
@@ -83,19 +90,26 @@
       document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
   });
 
-  function updatePreviewAndTV(text, isBlinking = false) {
+  // Tambahan parameter "isTimer" untuk membedakan ukuran font
+  function updatePreviewAndTV(text, isBlinking = false, isTimer = false) {
       const prevText = document.getElementById('prev-text');
       const logoUrl = document.getElementById('logo-url').value;
       const prevLogo = document.getElementById('prev-logo');
 
       prevText.innerText = text;
+      
+      // Ubah ukuran font di preview lokal
+      if (isTimer) prevText.style.fontSize = "45px";
+      else prevText.style.fontSize = "24px";
+
       if (isBlinking) prevText.classList.add('blink-red');
       else prevText.classList.remove('blink-red');
 
       if(logoUrl) { prevLogo.src = logoUrl; prevLogo.style.display = 'block'; }
       else { prevLogo.style.display = 'none'; }
 
-      ipcRenderer.send('update-display', { text, isBlinking, logoUrl });
+      // Kirim data ke TV, termasuk status isTimer
+      ipcRenderer.send('update-display', { text, isBlinking, logoUrl, isTimer });
   }
 
   function formatTime(sec) {
@@ -107,40 +121,50 @@
   function start() {
       clearInterval(timerInterval);
       if (mode === 'text') {
-          updatePreviewAndTV(document.getElementById('custom-text').value);
+          updatePreviewAndTV(document.getElementById('custom-text').value, false, false);
           return;
       }
+      
       if (mode === 'countdown') {
-          totalSeconds = parseInt(document.getElementById('minutes').value) * 60;
+          let m = parseInt(document.getElementById('minutes').value) || 0;
+          let s = parseInt(document.getElementById('seconds').value) || 0;
+          totalSeconds = (m * 60) + s;
       } else {
           totalSeconds = 0;
       }
-      updatePreviewAndTV(formatTime(totalSeconds), false);
+      
+      updatePreviewAndTV(formatTime(totalSeconds), false, true);
       
       timerInterval = setInterval(() => {
           if (mode === 'countdown') {
               totalSeconds--;
               if (totalSeconds <= 0) {
                   clearInterval(timerInterval);
-                  updatePreviewAndTV("WAKTU HABIS / TIME IS OVER", true);
+                  // Ketika waktu habis, ubah ke mode text agar muat di layar
+                  updatePreviewAndTV("WAKTU HABIS / TIME IS OVER", true, false); 
                   return;
               }
               let blink = totalSeconds <= 60;
-              updatePreviewAndTV(formatTime(totalSeconds), blink);
+              updatePreviewAndTV(formatTime(totalSeconds), blink, true);
           } else if (mode === 'stopwatch') {
               totalSeconds++;
-              updatePreviewAndTV(formatTime(totalSeconds), false);
+              updatePreviewAndTV(formatTime(totalSeconds), false, true);
           }
       }, 1000);
   }
+  
   function stop() { clearInterval(timerInterval); }
+  
   function reset() {
       clearInterval(timerInterval);
       if (mode === 'countdown') {
-          let mins = document.getElementById('minutes').value || 0;
-          updatePreviewAndTV(formatTime(mins * 60), false);
+          let m = parseInt(document.getElementById('minutes').value) || 0;
+          let s = parseInt(document.getElementById('seconds').value) || 0;
+          updatePreviewAndTV(formatTime((m * 60) + s), false, true);
+      } else if (mode === 'stopwatch') {
+          updatePreviewAndTV("00:00", false, true);
       } else {
-          updatePreviewAndTV("00:00", false);
+          updatePreviewAndTV("MATADOR TV", false, false);
       }
   }
 </script>
