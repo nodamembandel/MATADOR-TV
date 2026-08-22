@@ -14,8 +14,8 @@
         #tv-text {
             font-weight: bold; text-align: center;
             text-transform: uppercase;
-            font-size: 12vw; /* Ukuran default untuk Teks (aman tidak terpotong) */
-            transition: font-size 0.3s ease;
+            font-size: 30vw; /* Ukuran default awal */
+            transition: font-size 0.1s ease; /* Transisi halus saat slider digeser */
         }
         .blink-red {
             color: #ff3333; animation: blink 1s infinite;
@@ -44,11 +44,9 @@
 
             tvText.innerText = data.text;
 
-            // Jika mode timer (angka), font dibesarkan ekstrem. Jika teks, ukuran normal.
-            if (data.isTimer) {
-                tvText.style.fontSize = '30vw';
-            } else {
-                tvText.style.fontSize = '12vw';
+            // Menerima nilai font size dari slider operator (dalam format 'vw' / view-width)
+            if (data.fontSize) {
+                tvText.style.fontSize = data.fontSize + 'vw';
             }
 
             if (data.isBlinking) tvText.classList.add('blink-red');
