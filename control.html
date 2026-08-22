@@ -12,7 +12,7 @@
         width: 100%; height: 200px; background: black; border: 4px solid #444; border-radius: 8px;
         color: white; display: flex; justify-content: center; align-items: center;
         font-weight: bold; text-align: center; position: relative; overflow: hidden;
-        margin-bottom: 20px; box-sizing: border-box;
+        margin-bottom: 20px; box-sizing: border-box; padding: 10px; word-break: break-word;
     }
     .blink-red { color: #ff3333; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0; } }
@@ -66,10 +66,14 @@
       <input type="text" id="custom-text" placeholder="Masukkan teks info/pengumuman...">
   </div>
 
-  <!-- SLIDER PENGATUR UKURAN HURUF -->
   <div class="control-group" style="background: #e9ecef; padding: 15px; border-radius: 8px;">
-      <label>Atur Ukuran Huruf di TV: <span id="font-size-label">30</span></label>
-      <input type="range" id="font-size" min="5" max="50" value="30">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+          <label style="margin: 0;">Atur Ukuran: <span id="font-size-label">Auto</span></label>
+          <label style="margin: 0; cursor: pointer; color: #007bff;">
+              <input type="checkbox" id="auto-size" checked> Auto Format Size
+          </label>
+      </div>
+      <input type="range" id="font-size" min="5" max="50" value="30" disabled>
   </div>
 
   <div class="control-group">
@@ -90,27 +94,23 @@
   let mode = 'countdown';
   let totalSeconds = 0;
   
-  // Variabel untuk menyimpan text yang sedang tampil agar slider bisa di-update real-time
   let currentText = "MATADOR TV";
   let currentBlinkStatus = false;
 
-  // Ganti Mode (Otomatis ubah nilai slider default biar operator gak repot)
   document.getElementById('mode').addEventListener('change', (e) => {
       mode = e.target.value;
       document.getElementById('time-inputs').style.display = (mode === 'text') ? 'none' : 'block';
       document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
-      
-      // Jika mode text, ukuran font default sedikit dikecilkan
-      if (mode === 'text') {
-          document.getElementById('font-size').value = 12;
-          document.getElementById('font-size-label').innerText = 12;
-      } else {
-          document.getElementById('font-size').value = 30;
-          document.getElementById('font-size-label').innerText = 30;
-      }
   });
 
-  // Slider digeser -> Langsung update ke TV
+  document.getElementById('auto-size').addEventListener('change', (e) => {
+      const isAuto = e.target.checked;
+      const slider = document.getElementById('font-size');
+      slider.disabled = isAuto;
+      document.getElementById('font-size-label').innerText = isAuto ? "Auto" : slider.value;
+      updatePreviewAndTV(currentText, currentBlinkStatus);
+  });
+
   document.getElementById('font-size').addEventListener('input', (e) => {
       document.getElementById('font-size-label').innerText = e.target.value;
       updatePreviewAndTV(currentText, currentBlinkStatus);
@@ -123,6 +123,8 @@
       const prevText = document.getElementById('prev-text');
       const logoUrl = document.getElementById('logo-url').value;
       const prevLogo = document.getElementById('prev-logo');
+      
+      const isAuto = document.getElementById('auto-size').checked;
       const fontSizeVal = document.getElementById('font-size').value;
 
       prevText.innerText = text;
@@ -133,8 +135,13 @@
       if(logoUrl) { prevLogo.src = logoUrl; prevLogo.style.display = 'block'; }
       else { prevLogo.style.display = 'none'; }
 
-      // Kirim data ke TV, termasuk nilai Font Size dari slider
-      ipcRenderer.send('update-display', { text, isBlinking, logoUrl, fontSize: fontSizeVal });
+      ipcRenderer.send('update-display', { 
+          text, 
+          isBlinking, 
+          logoUrl, 
+          isAuto,
+          fontSize: fontSizeVal 
+      });
   }
 
   function formatTime(sec) {
