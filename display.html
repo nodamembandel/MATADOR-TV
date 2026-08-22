@@ -14,8 +14,12 @@
         #tv-text {
             font-weight: bold; text-align: center;
             text-transform: uppercase;
-            font-size: 30vw; /* Ukuran default awal */
-            transition: font-size 0.1s ease; /* Transisi halus saat slider digeser */
+            white-space: pre-wrap; /* Agar teks panjang otomatis turun ke bawah */
+            word-wrap: break-word;
+            width: 90vw; /* Margin aman kanan-kiri */
+            max-height: 90vh; /* Margin aman atas-bawah */
+            line-height: 1.1;
+            display: flex; justify-content: center; align-items: center;
         }
         .blink-red {
             color: #ff3333; animation: blink 1s infinite;
@@ -44,8 +48,18 @@
 
             tvText.innerText = data.text;
 
-            // Menerima nilai font size dari slider operator (dalam format 'vw' / view-width)
-            if (data.fontSize) {
+            if (data.isAuto) {
+                // LOGIKA AUTO SIZE
+                tvText.style.fontSize = '40vw'; // Mulai dari ukuran raksasa
+                let currentSize = 40;
+                
+                // Kurangi ukuran secara berulang jika teks keluar dari batas aman monitor
+                while ((tvText.scrollHeight > window.innerHeight * 0.9 || tvText.scrollWidth > window.innerWidth * 0.9) && currentSize > 2) {
+                    currentSize -= 0.5;
+                    tvText.style.fontSize = currentSize + 'vw';
+                }
+            } else {
+                // LOGIKA MANUAL SLIDER
                 tvText.style.fontSize = data.fontSize + 'vw';
             }
 
