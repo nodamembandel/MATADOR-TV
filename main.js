@@ -8,7 +8,11 @@ function createWindows() {
   controlWindow = new BrowserWindow({
     width: 900,
     height: 800,
-    webPreferences: { nodeIntegration: true, contextIsolation: false }
+    webPreferences: { 
+        nodeIntegration: true, 
+        contextIsolation: false,
+        backgroundThrottling: false // Mencegah timer mati saat standby
+    }
   });
   controlWindow.loadFile('control.html');
 
@@ -22,13 +26,21 @@ function createWindows() {
       x: externalDisplay.bounds.x,
       y: externalDisplay.bounds.y,
       fullscreen: true,
-      webPreferences: { nodeIntegration: true, contextIsolation: false }
+      webPreferences: { 
+          nodeIntegration: true, 
+          contextIsolation: false,
+          backgroundThrottling: false
+      }
     });
   } else {
     displayWindow = new BrowserWindow({
       width: 800,
       height: 600,
-      webPreferences: { nodeIntegration: true, contextIsolation: false }
+      webPreferences: { 
+          nodeIntegration: true, 
+          contextIsolation: false,
+          backgroundThrottling: false
+      }
     });
   }
   
