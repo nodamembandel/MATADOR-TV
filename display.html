@@ -5,70 +5,41 @@
     <title>Matador TV - Display</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <style>
-        body, html {
-            margin: 0; padding: 0; width: 100vw; height: 100vh;
-            background-color: black; color: white;
-            font-family: 'Arial', sans-serif;
-            display: flex; justify-content: center; align-items: center;
-            overflow: hidden; cursor: none;
-            box-sizing: border-box;
-        }
+        body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; background-color: black; color: white; font-family: 'Arial', sans-serif; display: flex; justify-content: center; align-items: center; overflow: hidden; cursor: none; }
         
-        /* KUNCI UTAMA ANTI-POTONG: Batasi lebar maksimal secara absolut dengan margin aman */
-        #content-wrapper {
-            position: absolute;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            width: 90vw; /* Memaksa lebar mentok di 90% layar fisik */
-            left: 5vw;   /* Sisa 5% untuk margin kiri, dan 5% di kanan */
-            box-sizing: border-box;
-            text-align: center; z-index: 10;
-        }
+        #master-scale { width: 1920px; height: 1080px; position: relative; transform-origin: center center; overflow: hidden; background: black; }
+        #content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        #inner-box { width: 1536px; display: flex; flex-direction: column; align-items: center; }
         
-        #tv-text { 
-            font-weight: bold; text-transform: uppercase; 
-            width: 100%; max-width: 100%; box-sizing: border-box;
-            /* 4 Kombinasi maut untuk memaksa kata yang terlalu panjang turun baris */
-            white-space: pre-wrap; 
-            word-wrap: break-word; 
-            overflow-wrap: break-word; 
-            word-break: break-word;
-            line-height: 1.2;
-        }
-        
-        #tv-subtext { 
-            font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 2vh; 
-            width: 100%; max-width: 100%; box-sizing: border-box;
-            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word;
-        }
+        #tv-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; }
+        #tv-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
         
         .blink-red { color: #ff3333; animation: blink 1s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
         
-        #tv-logo { position: absolute; top: 4vh; right: 4vw; height: 10vh; display: none; z-index: 999; }
-        
-        #pdf-canvas {
-            display: none; position: absolute; top: 0; left: 0;
-            width: 100vw; height: 100vh; object-fit: contain; z-index: 5; background: black;
-        }
+        #tv-logo { position: absolute; top: 60px; right: 70px; height: 120px; display: none; z-index: 999; }
+        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
     </style>
 </head>
 <body>
-    <img id="tv-logo" src="" alt="Logo">
-    <div id="content-wrapper">
-        <div id="tv-text">MATADOR TV</div>
-        <div id="tv-subtext"></div>
+    <div id="master-scale">
+        <img id="tv-logo" src="" alt="Logo">
+        <div id="content-wrapper"><div id="inner-box"><div id="tv-text">MATADOR TV</div><div id="tv-subtext"></div></div></div>
+        <canvas id="pdf-canvas"></canvas>
     </div>
-    <canvas id="pdf-canvas"></canvas>
     
     <script>
         const { ipcRenderer } = require('electron');
         const fs = require('fs');
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-        let loadedPdfDoc = null;
-        let currentPdfPath = "";
-        let currentPdfRefreshId = 0; 
-        let wasPrompter = false; 
+        function resizeScreen() {
+            const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            document.getElementById('master-scale').style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', resizeScreen); resizeScreen();
+
+        let loadedPdfDoc = null; let currentPdfPath = ""; let currentPdfRefreshId = 0; 
 
         async function renderSlide(pageNum) {
             if(!loadedPdfDoc) return;
@@ -78,99 +49,71 @@
             const canvas = document.getElementById('pdf-canvas');
             const ctx = canvas.getContext('2d');
             const viewport = page.getViewport({ scale: 1 });
-            const scale = Math.min(window.innerWidth / viewport.width, window.innerHeight / viewport.height);
+            const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
             const scaledViewport = page.getViewport({ scale: scale });
-            canvas.height = scaledViewport.height;
-            canvas.width = scaledViewport.width;
-            
-            canvas.style.left = ((window.innerWidth - scaledViewport.width) / 2) + 'px';
-            canvas.style.top = ((window.innerHeight - scaledViewport.height) / 2) + 'px';
-
+            canvas.height = scaledViewport.height; canvas.width = scaledViewport.width;
+            canvas.style.left = ((1920 - scaledViewport.width) / 2) + 'px';
+            canvas.style.top = ((1080 - scaledViewport.height) / 2) + 'px';
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
-        // Menerima sinkronisasi scroll langsung dari master di operator (60fps)
-        ipcRenderer.on('sync-scroll-frame', (event, yPos) => {
-            // Konversi posisi virtual 1080p ke layar fisik monitor/TV
-            let mappedY = (yPos / 1080) * window.innerHeight;
-            document.getElementById('content-wrapper').style.transform = `translateY(${mappedY}px)`;
+        ipcRenderer.on('sync-scroll-absolute', (event, yPos) => {
+            document.getElementById('content-wrapper').style.transform = `translateY(${yPos}px)`;
         });
 
         ipcRenderer.on('sync-display', async (event, data) => {
-            const contentWrapper = document.getElementById('content-wrapper');
-            const tvText = document.getElementById('tv-text');
-            const tvSubtext = document.getElementById('tv-subtext');
-            const tvLogo = document.getElementById('tv-logo');
+            const wrapper = document.getElementById('content-wrapper');
+            const innerBox = document.getElementById('inner-box');
+            const textEl = document.getElementById('tv-text');
+            const subTextEl = document.getElementById('tv-subtext');
+            const logoEl = document.getElementById('tv-logo');
             const pdfCanvas = document.getElementById('pdf-canvas');
 
-            tvText.innerText = data.text;
-            if (data.subText) { tvSubtext.innerText = data.subText; tvSubtext.style.display = 'block'; } 
-            else { tvSubtext.style.display = 'none'; }
+            textEl.innerText = data.text;
+            if (data.subText) { subTextEl.innerText = data.subText; subTextEl.style.display = 'block'; } 
+            else { subTextEl.style.display = 'none'; }
 
             if (data.isPresentation) {
-                wasPrompter = false; 
-                contentWrapper.style.display = 'none'; 
-                pdfCanvas.style.display = 'block';     
-                
+                wrapper.style.display = 'none'; pdfCanvas.style.display = 'block';     
                 if (data.presentationPath && (data.presentationPath !== currentPdfPath || data.fileRefreshId !== currentPdfRefreshId)) {
                     currentPdfPath = data.presentationPath; currentPdfRefreshId = data.fileRefreshId;
-                    try {
-                        const fileBuffer = fs.readFileSync(data.presentationPath);
-                        loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
-                    } catch(err) { console.log(err); }
+                    try { loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fs.readFileSync(data.presentationPath))}).promise; } catch(err) { console.log(err); }
                 }
                 renderSlide(data.currentSlide);
-
             } else {
                 pdfCanvas.style.display = 'none';
-                contentWrapper.style.display = 'flex';
+                wrapper.style.display = 'flex';
 
                 if (data.isPrompter) {
-                    contentWrapper.style.maxHeight = 'none';
-                    contentWrapper.style.height = 'auto';
-                    contentWrapper.style.top = '0';
-                    contentWrapper.style.textAlign = 'left';
-                    contentWrapper.style.alignItems = 'flex-start';
-                    contentWrapper.style.padding = '10vh 0 50vh 0'; 
-                    contentWrapper.style.fontSize = data.fontSize + 'vw';
-                    
-                    tvText.style.textTransform = 'none';
-                    tvSubtext.style.display = 'none';
-                    
-                    if (!wasPrompter) {
-                        contentWrapper.style.transform = `translateY(${window.innerHeight}px)`;
-                    }
-                    wasPrompter = true;
+                    wrapper.style.transform = `translateY(${data.livePrompterY}px)`; // Sinkronisasi mutlak posisi y
+                    innerBox.style.width = '1536px'; 
+                    innerBox.style.paddingTop = '800px'; // Mulai naskah dari bawah layar
+                    innerBox.style.paddingBottom = '1080px'; 
+                    textEl.style.textAlign = 'left';
+                    textEl.style.textTransform = 'none';
+                    subTextEl.style.display = 'none';
+                    innerBox.style.fontSize = (data.fontSize * 19.2) + 'px';
                 } 
                 else {
-                    wasPrompter = false; 
-                    contentWrapper.style.top = 'auto';
-                    contentWrapper.style.height = '100vh'; 
-                    contentWrapper.style.textAlign = 'center';
-                    contentWrapper.style.alignItems = 'center';
-                    contentWrapper.style.padding = '0';
-                    tvText.style.textTransform = 'uppercase';
-                    contentWrapper.style.transform = 'none';
+                    wrapper.style.transform = 'none';
+                    innerBox.style.width = '1536px';
+                    innerBox.style.paddingTop = '0'; innerBox.style.paddingBottom = '0';
+                    textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase';
+                    subTextEl.style.textAlign = 'center';
 
                     if (data.isAuto) {
-                        contentWrapper.style.fontSize = '35vw'; 
-                        let currentSize = 35;
-                        // Paksa browser hitung ulang (reflow)
-                        void tvText.offsetHeight; 
-                        // Cek tinggi teks agar tidak melebihi 85% layar
-                        while (tvText.scrollHeight > (window.innerHeight * 0.85) && currentSize > 2) {
-                            currentSize -= 0.5;
-                            contentWrapper.style.fontSize = currentSize + 'vw';
+                        let currentSize = 35; 
+                        innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                        void innerBox.offsetHeight; 
+                        while (innerBox.offsetHeight > 864 && currentSize > 2) {
+                            currentSize -= 1; innerBox.style.fontSize = (currentSize * 19.2) + 'px';
                         }
-                    } else {
-                        contentWrapper.style.fontSize = data.fontSize + 'vw';
-                    }
+                    } else { innerBox.style.fontSize = (data.fontSize * 19.2) + 'px'; }
                 }
             }
 
-            if (data.isBlinking) tvText.classList.add('blink-red'); else tvText.classList.remove('blink-red');
-            if (data.logoBase64) tvLogo.src = data.logoBase64;
-            tvLogo.style.display = data.logoBase64 ? 'block' : 'none';
+            if (data.isBlinking) textEl.classList.add('blink-red'); else textEl.classList.remove('blink-red');
+            if (data.logoBase64) { logoEl.src = data.logoBase64; logoEl.style.display = 'block'; } else { logoEl.style.display = 'none'; }
         });
     </script>
 </body>
