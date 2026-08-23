@@ -22,7 +22,8 @@
         #scroll-wrapper { position: absolute; top: 100%; left: 5%; width: 90%; z-index: 10; }
         #scroll-text { font-weight: bold; text-align: left; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.4; color: white; padding-bottom: 50vh; }
         
-        .blink-red { color: #ff3333; animation: blink 1s infinite; }
+        /* PERBAIKAN: Penambahan !important agar warna putih berhasil ditimpa saat 1 menit */
+        .blink-red { color: #ff3333 !important; animation: blink 1s infinite; }
         @keyframes blink { 50% { opacity: 0; } }
     </style>
 </head>
@@ -125,11 +126,12 @@
                 if (data.isAuto) {
                     let size = 35; 
                     centerInner.style.fontSize = (size * cw / 100) + 'px';
-                    // PERBAIKAN: Menghapus setTimeout agar dieksekusi instan tanpa kedip
-                    while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
-                        size -= 0.5;
-                        centerInner.style.fontSize = (size * cw / 100) + 'px';
-                    }
+                    setTimeout(() => {
+                        while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
+                            size -= 0.5;
+                            centerInner.style.fontSize = (size * cw / 100) + 'px';
+                        }
+                    }, 10);
                 } else {
                     centerInner.style.fontSize = (data.fontSize * cw / 100) + 'px';
                 }
