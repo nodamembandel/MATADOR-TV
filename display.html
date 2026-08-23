@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <title>Matador TV - Display</title>
+    <!-- Pustaka Pembaca PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <style>
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%;
@@ -11,67 +13,182 @@
             display: flex; justify-content: center; align-items: center;
             overflow: hidden; cursor: none;
         }
-        #tv-text {
-            font-weight: bold; text-align: center;
-            text-transform: uppercase;
-            white-space: pre-wrap; /* Agar teks panjang otomatis turun ke bawah */
-            word-wrap: break-word;
-            width: 90vw; /* Margin aman kanan-kiri */
-            max-height: 90vh; /* Margin aman atas-bawah */
-            line-height: 1.1;
-            display: flex; justify-content: center; align-items: center;
+        #content-wrapper {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            width: 90vw; text-align: center; z-index: 10;
         }
-        .blink-red {
-            color: #ff3333; animation: blink 1s infinite;
-        }
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-        #tv-logo {
-            position: absolute; top: 40px; right: 50px;
-            height: 80px;
-            display: none;
+        #tv-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; line-height: 1.1; }
+        #tv-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 20px; white-space: pre-wrap; word-wrap: break-word; }
+        .blink-red { color: #ff3333; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        #tv-logo { position: absolute; top: 40px; right: 50px; height: 80px; display: none; z-index: 999; }
+        
+        /* Kanvas khusus Presentasi PDF */
+        #pdf-canvas {
+            display: none; position: absolute; top: 0; left: 0;
+            width: 100vw; height: 100vh; object-fit: contain; z-index: 5; background: black;
         }
     </style>
 </head>
 <body>
     <img id="tv-logo" src="" alt="Logo">
-    <div id="tv-text">MATADOR TV</div>
+    
+    <div id="content-wrapper">
+        <div id="tv-text">MATADOR TV</div>
+        <div id="tv-subtext"></div>
+    </div>
+
+    <!-- Tempat merender PDF -->
+    <canvas id="pdf-canvas"></canvas>
     
     <script>
         const { ipcRenderer } = require('electron');
+        const fs = require('fs'); // Akses file sistem lokal
         
-        ipcRenderer.on('sync-display', (event, data) => {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let animationFrameId;
+        let currentY = window.innerHeight;
+        let isCurrentlyPlaying = false;
+        let currentSpeed = 3;
+        let lastPrompterText = "";
+        
+        let loadedPdfDoc = null;
+        let currentPdfPath = "";
+
+        function scrollPrompter() {
+            if (!isCurrentlyPlaying) return;
+            currentY -= (currentSpeed * 0.5);
+            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
+            animationFrameId = requestAnimationFrame(scrollPrompter);
+        }
+
+        // FUNGSI PERENDER SLIDE PDF
+        async function renderSlide(pageNum) {
+            if(!loadedPdfDoc) return;
+            if(pageNum > loadedPdfDoc.numPages) pageNum = loadedPdfDoc.numPages;
+            if(pageNum < 1) pageNum = 1;
+
+            const page = await loadedPdfDoc.getPage(pageNum);
+            const canvas = document.getElementById('pdf-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Hitung skala agar pas di layar (Full Screen ratio)
+            const viewport = page.getViewport({ scale: 1 });
+            const scale = Math.min(window.innerWidth / viewport.width, window.innerHeight / viewport.height);
+            const scaledViewport = page.getViewport({ scale: scale });
+
+            canvas.height = scaledViewport.height;
+            canvas.width = scaledViewport.width;
+
+            await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
+        }
+        
+        ipcRenderer.on('sync-display', async (event, data) => {
+            const contentWrapper = document.getElementById('content-wrapper');
             const tvText = document.getElementById('tv-text');
+            const tvSubtext = document.getElementById('tv-subtext');
             const tvLogo = document.getElementById('tv-logo');
+            const pdfCanvas = document.getElementById('pdf-canvas');
 
+            if(data.text === "##RESET_PROMPTER##") {
+                currentY = window.innerHeight;
+                contentWrapper.style.transform = `translateY(${currentY}px)`;
+                lastPrompterText = "";
+                return;
+            }
+
+            // Atur Teks Utama
             tvText.innerText = data.text;
-
-            if (data.isAuto) {
-                // LOGIKA AUTO SIZE
-                tvText.style.fontSize = '40vw'; // Mulai dari ukuran raksasa
-                let currentSize = 40;
-                
-                // Kurangi ukuran secara berulang jika teks keluar dari batas aman monitor
-                while ((tvText.scrollHeight > window.innerHeight * 0.9 || tvText.scrollWidth > window.innerWidth * 0.9) && currentSize > 2) {
-                    currentSize -= 0.5;
-                    tvText.style.fontSize = currentSize + 'vw';
-                }
+            if (data.subText) {
+                tvSubtext.innerText = data.subText;
+                tvSubtext.style.display = 'block';
             } else {
-                // LOGIKA MANUAL SLIDER
-                tvText.style.fontSize = data.fontSize + 'vw';
+                tvSubtext.style.display = 'none';
+            }
+
+            // === LOGIKA PRESENTASI PDF ===
+            if (data.isPresentation) {
+                contentWrapper.style.display = 'none'; // Sembunyikan teks biasa
+                pdfCanvas.style.display = 'block';     // Tampilkan kanvas presentasi
+                
+                // Jika ganti file PDF baru
+                if (data.presentationPath && data.presentationPath !== currentPdfPath) {
+                    currentPdfPath = data.presentationPath;
+                    try {
+                        const fileBuffer = fs.readFileSync(data.presentationPath);
+                        const uint8Array = new Uint8Array(fileBuffer);
+                        loadedPdfDoc = await pdfjsLib.getDocument({data: uint8Array}).promise;
+                    } catch(err) {
+                        console.log("Error loading PDF: ", err);
+                    }
+                }
+                // Render Halaman
+                renderSlide(data.currentSlide);
+
+            } else {
+                // MATIKAN MODE PRESENTASI
+                pdfCanvas.style.display = 'none';
+                contentWrapper.style.display = 'flex';
+
+                // === LOGIKA TELEPROMPTER ===
+                if (data.isPrompter) {
+                    currentSpeed = data.prompterSpeed;
+                    contentWrapper.style.maxHeight = 'none';
+                    contentWrapper.style.position = 'absolute';
+                    contentWrapper.style.top = '0';
+                    contentWrapper.style.textAlign = 'left';
+                    contentWrapper.style.alignItems = 'flex-start';
+                    contentWrapper.style.padding = '50px';
+                    contentWrapper.style.fontSize = data.fontSize + 'vw';
+                    tvText.style.textTransform = 'none';
+                    tvSubtext.style.display = 'none';
+                    
+                    if (data.text !== lastPrompterText) {
+                        currentY = window.innerHeight;
+                        contentWrapper.style.transform = `translateY(${currentY}px)`;
+                        lastPrompterText = data.text;
+                    }
+
+                    if (data.isPlayingPrompter && !isCurrentlyPlaying) {
+                        isCurrentlyPlaying = true;
+                        scrollPrompter();
+                    } else if (!data.isPlayingPrompter && isCurrentlyPlaying) {
+                        isCurrentlyPlaying = false;
+                        cancelAnimationFrame(animationFrameId);
+                    }
+                } 
+                // === LOGIKA NORMAL (TEKS / COUNTDOWN) ===
+                else {
+                    isCurrentlyPlaying = false;
+                    cancelAnimationFrame(animationFrameId);
+                    
+                    contentWrapper.style.position = 'relative';
+                    contentWrapper.style.transform = 'none';
+                    contentWrapper.style.top = 'auto';
+                    contentWrapper.style.textAlign = 'center';
+                    contentWrapper.style.alignItems = 'center';
+                    contentWrapper.style.padding = '0';
+                    contentWrapper.style.maxHeight = '90vh';
+                    tvText.style.textTransform = 'uppercase';
+
+                    if (data.isAuto) {
+                        contentWrapper.style.fontSize = '40vw'; 
+                        let currentSize = 40;
+                        while ((contentWrapper.scrollHeight > window.innerHeight * 0.9 || contentWrapper.scrollWidth > window.innerWidth * 0.9) && currentSize > 2) {
+                            currentSize -= 0.5;
+                            contentWrapper.style.fontSize = currentSize + 'vw';
+                        }
+                    } else {
+                        contentWrapper.style.fontSize = data.fontSize + 'vw';
+                    }
+                }
             }
 
             if (data.isBlinking) tvText.classList.add('blink-red');
             else tvText.classList.remove('blink-red');
-
-            if (data.logoUrl) {
-                tvLogo.src = data.logoUrl;
-                tvLogo.style.display = 'block';
-            } else {
-                tvLogo.style.display = 'none';
-            }
+            if (data.logoBase64) tvLogo.src = data.logoBase64;
+            tvLogo.style.display = data.logoBase64 ? 'block' : 'none';
         });
     </script>
 </body>
