@@ -30,8 +30,6 @@
     .badge-sb { background: #f39c12; color: white; }
     .badge-lv { background: #dc3545; color: white; animation: live-pulse 2s infinite;}
     @keyframes live-pulse { 0% { background: #dc3545; } 50% { background: #ff0019; } 100% { background: #dc3545; } }
-    
-    /* PERBAIKAN: !important agar animasi merah jalan sempurna di operator */
     .blink-red { color: #ff3333 !important; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0; } }
 
@@ -317,11 +315,13 @@
           if (state.isAuto) {
               let size = 35;
               centerInner.style.fontSize = (size * cw / 100) + 'px';
-              setTimeout(() => {
-                  while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
-                      size -= 0.5; centerInner.style.fontSize = (size * cw / 100) + 'px';
-                  }
-              }, 10);
+              
+              // PERBAIKAN: Hitung sinkronus tanpa setTimeout agar tidak berkedip
+              void centerInner.offsetHeight; 
+              while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
+                  size -= 0.5; centerInner.style.fontSize = (size * cw / 100) + 'px';
+                  void centerInner.offsetHeight;
+              }
           } else { centerInner.style.fontSize = (state.fontSize * cw / 100) + 'px'; }
       }
       
