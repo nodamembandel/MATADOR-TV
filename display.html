@@ -5,26 +5,64 @@
     <title>Matador TV - Display</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <style>
-        body, html { margin: 0; padding: 0; width: 100vw; height: 100vh; background-color: black; color: white; font-family: 'Arial', sans-serif; display: flex; justify-content: center; align-items: center; overflow: hidden; cursor: none; }
+        body, html {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background-color: black; color: white;
+            font-family: 'Arial', sans-serif;
+            display: flex; justify-content: center; align-items: center;
+            overflow: hidden; cursor: none;
+        }
         
-        #master-scale { width: 1920px; height: 1080px; position: relative; transform-origin: center center; overflow: hidden; background: black; }
-        #content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-        #inner-box { width: 1536px; display: flex; flex-direction: column; align-items: center; }
+        /* Kanvas Utama 1920x1080 */
+        #master-scale {
+            width: 1920px; height: 1080px; position: relative;
+            transform-origin: center center; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        #content-wrapper {
+            position: absolute; top: 0; left: 0;
+            width: 1920px; height: 1080px; 
+            box-sizing: border-box; z-index: 10;
+        }
+
+        #inner-box {
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        #tv-text { 
+            font-weight: bold; width: 100%; box-sizing: border-box;
+            /* Perbaikan Utama: Memaksa patah kata & mencegah teks keluar batas */
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: normal;
+            line-height: 1.3; /* Sedikit dilonggarkan agar lebih mudah dibaca */
+        }
         
-        #tv-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; }
-        #tv-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
+        #tv-subtext { 
+            font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; 
+            width: 100%; box-sizing: border-box;
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: normal;
+        }
         
         .blink-red { color: #ff3333; animation: blink 1s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
         
         #tv-logo { position: absolute; top: 60px; right: 70px; height: 120px; display: none; z-index: 999; }
-        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+        
+        #pdf-canvas {
+            display: none; position: absolute; top: 0; left: 0;
+            width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black;
+        }
     </style>
 </head>
 <body>
     <div id="master-scale">
         <img id="tv-logo" src="" alt="Logo">
-        <div id="content-wrapper"><div id="inner-box"><div id="tv-text">MATADOR TV</div><div id="tv-subtext"></div></div></div>
+        <div id="content-wrapper">
+            <div id="inner-box">
+                <div id="tv-text">MATADOR TV</div>
+                <div id="tv-subtext"></div>
+            </div>
+        </div>
         <canvas id="pdf-canvas"></canvas>
     </div>
     
@@ -37,28 +75,50 @@
             const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
             document.getElementById('master-scale').style.transform = `scale(${scale})`;
         }
-        window.addEventListener('resize', resizeScreen); resizeScreen();
+        window.addEventListener('resize', resizeScreen);
+        resizeScreen();
 
-        let loadedPdfDoc = null; let currentPdfPath = ""; let currentPdfRefreshId = 0; 
+        let animationFrameId;
+        let currentY = 1080;
+        let isCurrentlyPlaying = false;
+        let currentSpeed = 3;
+        
+        let loadedPdfDoc = null;
+        let currentPdfPath = "";
+        let currentPdfRefreshId = 0; 
+        let wasPrompter = false; 
+
+        function scrollPrompter() {
+            if (!isCurrentlyPlaying) return;
+            currentY -= (currentSpeed * 1.5);
+            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
+            animationFrameId = requestAnimationFrame(scrollPrompter);
+        }
 
         async function renderSlide(pageNum) {
             if(!loadedPdfDoc) return;
             if(pageNum > loadedPdfDoc.numPages) pageNum = loadedPdfDoc.numPages;
             if(pageNum < 1) pageNum = 1;
+
             const page = await loadedPdfDoc.getPage(pageNum);
             const canvas = document.getElementById('pdf-canvas');
             const ctx = canvas.getContext('2d');
+            
             const viewport = page.getViewport({ scale: 1 });
             const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
             const scaledViewport = page.getViewport({ scale: scale });
-            canvas.height = scaledViewport.height; canvas.width = scaledViewport.width;
+
+            canvas.height = scaledViewport.height;
+            canvas.width = scaledViewport.width;
             canvas.style.left = ((1920 - scaledViewport.width) / 2) + 'px';
             canvas.style.top = ((1080 - scaledViewport.height) / 2) + 'px';
+
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
-        ipcRenderer.on('sync-scroll-absolute', (event, yPos) => {
-            document.getElementById('content-wrapper').style.transform = `translateY(${yPos}px)`;
+        ipcRenderer.on('sync-scroll', (event, data) => {
+            currentY -= data.deltaY;
+            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
         });
 
         ipcRenderer.on('sync-display', async (event, data) => {
@@ -70,50 +130,113 @@
             const pdfCanvas = document.getElementById('pdf-canvas');
 
             textEl.innerText = data.text;
-            if (data.subText) { subTextEl.innerText = data.subText; subTextEl.style.display = 'block'; } 
-            else { subTextEl.style.display = 'none'; }
+            if (data.subText) {
+                subTextEl.innerText = data.subText;
+                subTextEl.style.display = 'block';
+            } else {
+                subTextEl.style.display = 'none';
+            }
 
             if (data.isPresentation) {
-                wrapper.style.display = 'none'; pdfCanvas.style.display = 'block';     
+                wasPrompter = false; 
+                wrapper.style.display = 'none'; 
+                pdfCanvas.style.display = 'block';     
+                
                 if (data.presentationPath && (data.presentationPath !== currentPdfPath || data.fileRefreshId !== currentPdfRefreshId)) {
-                    currentPdfPath = data.presentationPath; currentPdfRefreshId = data.fileRefreshId;
-                    try { loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fs.readFileSync(data.presentationPath))}).promise; } catch(err) { console.log(err); }
+                    currentPdfPath = data.presentationPath;
+                    currentPdfRefreshId = data.fileRefreshId;
+                    try {
+                        const fileBuffer = fs.readFileSync(data.presentationPath);
+                        loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
+                    } catch(err) { console.log(err); }
                 }
                 renderSlide(data.currentSlide);
+
             } else {
                 pdfCanvas.style.display = 'none';
-                wrapper.style.display = 'flex';
-
+                
                 if (data.isPrompter) {
-                    wrapper.style.transform = `translateY(${data.livePrompterY}px)`; // Sinkronisasi mutlak posisi y
-                    innerBox.style.width = '1536px'; 
-                    innerBox.style.paddingTop = '800px'; // Mulai naskah dari bawah layar
-                    innerBox.style.paddingBottom = '1080px'; 
+                    currentSpeed = data.prompterSpeed;
+                    
+                    wrapper.style.display = 'block'; 
+                    wrapper.style.position = 'absolute';
+                    wrapper.style.top = '0';
+                    wrapper.style.left = '0';
+                    wrapper.style.width = '1920px';
+                    wrapper.style.height = 'auto'; 
+                    /* Perbaikan Padding: Memberi ruang di kanan dan kiri */
+                    wrapper.style.padding = '192px 100px 1080px 100px'; 
+                    
+                    innerBox.style.width = '100%';
+                    /* Membatasi lebar teks agar tidak menabrak tepi */
+                    innerBox.style.maxWidth = '1720px'; 
+                    
                     textEl.style.textAlign = 'left';
                     textEl.style.textTransform = 'none';
                     subTextEl.style.display = 'none';
+                    
                     innerBox.style.fontSize = (data.fontSize * 19.2) + 'px';
+                    
+                    if (!wasPrompter) {
+                        currentY = 1080;
+                        wrapper.style.transform = `translateY(${currentY}px)`;
+                    }
+                    wasPrompter = true;
+
+                    if (data.isPlayingPrompter && !isCurrentlyPlaying) {
+                        isCurrentlyPlaying = true;
+                        scrollPrompter();
+                    } else if (!data.isPlayingPrompter && isCurrentlyPlaying) {
+                        isCurrentlyPlaying = false;
+                        cancelAnimationFrame(animationFrameId);
+                    }
                 } 
                 else {
+                    wasPrompter = false; 
+                    isCurrentlyPlaying = false;
+                    cancelAnimationFrame(animationFrameId);
+                    
+                    wrapper.style.display = 'flex';
+                    wrapper.style.position = 'absolute';
                     wrapper.style.transform = 'none';
-                    innerBox.style.width = '1536px';
-                    innerBox.style.paddingTop = '0'; innerBox.style.paddingBottom = '0';
-                    textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase';
+                    wrapper.style.top = '0';
+                    wrapper.style.left = '0';
+                    wrapper.style.width = '1920px';
+                    wrapper.style.height = '1080px';
+                    wrapper.style.padding = '0';
+                    
+                    /* Mengatur lebar area teks biasa */
+                    innerBox.style.width = '85%'; 
+                    innerBox.style.maxWidth = '1632px'; 
+                    
+                    textEl.style.textAlign = 'center';
+                    textEl.style.textTransform = 'uppercase';
                     subTextEl.style.textAlign = 'center';
 
                     if (data.isAuto) {
                         let currentSize = 35; 
                         innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                        
                         void innerBox.offsetHeight; 
                         while (innerBox.offsetHeight > 864 && currentSize > 2) {
-                            currentSize -= 1; innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                            currentSize -= 1;
+                            innerBox.style.fontSize = (currentSize * 19.2) + 'px';
                         }
-                    } else { innerBox.style.fontSize = (data.fontSize * 19.2) + 'px'; }
+                    } else {
+                        innerBox.style.fontSize = (data.fontSize * 19.2) + 'px';
+                    }
                 }
             }
 
-            if (data.isBlinking) textEl.classList.add('blink-red'); else textEl.classList.remove('blink-red');
-            if (data.logoBase64) { logoEl.src = data.logoBase64; logoEl.style.display = 'block'; } else { logoEl.style.display = 'none'; }
+            if (data.isBlinking) textEl.classList.add('blink-red');
+            else textEl.classList.remove('blink-red');
+            
+            if (data.logoBase64) {
+                logoEl.src = data.logoBase64;
+                logoEl.style.display = 'block';
+            } else {
+                logoEl.style.display = 'none';
+            }
         });
     </script>
 </body>
