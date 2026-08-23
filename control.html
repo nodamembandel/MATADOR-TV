@@ -10,7 +10,6 @@
     .container { max-width: 800px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: auto; }
     h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 15px;}
     
-    /* DUAL PREVIEW STYLE */
     .dual-preview-container { display: flex; gap: 15px; margin-bottom: 20px; }
     .preview-box {
         flex: 1; height: 180px; background: black; border-radius: 8px; position: relative;
@@ -29,14 +28,12 @@
     .preview-prompter { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; text-align: left; padding: 15px; font-size: 14px; box-sizing: border-box; background: #111; }
     .preview-prompter-text { position: absolute; width: calc(100% - 30px); white-space: pre-wrap; }
 
-    /* FORM STYLES */
     .control-group { margin-bottom: 12px; }
     label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 13px; }
     input[type="text"], input[type="number"], select, textarea { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; }
     input[type="range"] { width: 100%; cursor: pointer; }
     .time-flex { display: flex; gap: 10px; }
     
-    /* BUTTONS */
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
     .btn-start { background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; padding: 15px; border-radius: 6px; font-size: 16px; box-shadow: 0 4px 6px rgba(40,167,69,0.3);}
     .btn-start:hover { background: #218838; }
@@ -50,9 +47,7 @@
 <div class="container">
   <h1>Matador TV - Operator Pro</h1>
   
-  <!-- DUAL PREVIEW MONITORS -->
   <div class="dual-preview-container">
-      <!-- 1. STANDBY BOX (Kuning) -->
       <div class="preview-box" style="border: 3px solid #f39c12;">
           <div class="badge-sb">STANDBY (EDIT)</div>
           <img id="sb-logo" class="logo-preview" style="display:none;">
@@ -64,7 +59,6 @@
           <div id="sb-prompter-box" class="preview-prompter"><div id="sb-prompter-text" class="preview-prompter-text"></div></div>
       </div>
 
-      <!-- 2. LIVE BOX (Merah) -->
       <div class="preview-box" style="border: 3px solid #dc3545;">
           <div class="badge-lv">LIVE TV (ON AIR)</div>
           <img id="lv-logo" class="logo-preview" style="display:none;">
@@ -88,7 +82,6 @@
       </select>
   </div>
 
-  <!-- KONTROL WAKTU -->
   <div id="time-inputs" class="control-group">
       <div id="cd-template-section">
           <label>Manajemen Preset Countdown:</label>
@@ -107,7 +100,6 @@
       <button id="btn-save-cd" onclick="saveCdTemplate()" style="margin-top:5px; background:#17a2b8; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%; font-weight:bold;">💾 Simpan Preset Countdown</button>
   </div>
 
-  <!-- KONTROL TEKS -->
   <div id="text-inputs" class="control-group" style="display:none;">
       <label>Manajemen Template Teks:</label>
       <div class="time-flex" style="margin-bottom: 10px;">
@@ -118,16 +110,14 @@
       <button onclick="saveTemplate()" style="margin-top:5px; background:#17a2b8; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%; font-weight:bold;">💾 Simpan Template Teks</button>
   </div>
 
-  <!-- KONTROL PROMPTER -->
   <div id="prompter-inputs" class="control-group" style="display:none; background: #e3f2fd; padding: 15px; border-radius: 8px;">
       <label>1. Upload Naskah (.docx / .txt):</label>
       <input type="file" id="prompter-file" accept=".docx, .txt" style="background:white; padding:8px; margin-bottom:10px;">
       <label>2. Kecepatan Gulir: <span id="speed-label">3</span></label>
       <input type="range" id="prompter-speed" min="1" max="15" value="3" style="margin-bottom:10px;" oninput="updateStandby()">
-      <textarea id="prompter-text" rows="5" placeholder="Teks prompter..." oninput="updateStandby()"></textarea>
+      <textarea id="prompter-text" rows="5" placeholder="Ketik/Paste Revisi Teks Disini..." oninput="updateStandby()"></textarea>
   </div>
 
-  <!-- KONTROL PRESENTASI -->
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd; padding: 15px; border-radius: 8px;">
       <label>1. Upload File Presentasi (.PDF):</label>
       <input type="file" id="presentation-file" accept=".pdf" style="background:white; padding:8px; margin-bottom:10px;">
@@ -138,7 +128,6 @@
       </div>
   </div>
 
-  <!-- AUTO SIZE & LOGO -->
   <div class="control-group" style="background: #e9ecef; padding: 15px; border-radius: 8px;">
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
           <label style="margin: 0;">Ukuran Font TV: <span id="font-size-label">Auto</span></label>
@@ -154,7 +143,6 @@
       <input type="file" id="logo-file" accept="image/*" style="background: white; padding: 8px;">
   </div>
 
-  <!-- TOMBOL EKSEKUSI KE TV -->
   <div class="action-buttons">
       <button class="btn-start" onclick="start()">▶ TAKE (TAYANGKAN KE TV)</button>
       <button class="btn-stop" onclick="stop()">⏸ PAUSE TIMER/PROMPTER</button>
@@ -167,32 +155,22 @@
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-  // --- VARIABEL MESIN ---
   let timerInterval = null;
   let liveTotalSeconds = 0;
-  
   let logoBase64 = "";
-  let prompterTextString = "";
   let presentationPath = "";
   let loadedPdfCache = {};
-
   let livePreviewPrompterY = 180;
   let livePreviewAnimId;
 
-  // --- STATE MANAGEMENT ---
-  // sbState = Apa yang sedang diedit di Standby
   let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1 };
-  
-  // lvState = Apa yang BENAR-BENAR tampil di TV (Live)
   let lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1 };
 
-  // --- FUNGSI UPDATE STANDBY (Jalan setiap kali operator ngetik/geser slider) ---
   function updateStandby() {
       const mode = document.getElementById('mode').value;
       const isAuto = document.getElementById('auto-size').checked;
       const fontSize = document.getElementById('font-size').value;
       
-      // Update UI Inputs
       document.getElementById('time-inputs').style.display = (mode === 'countdown' || mode === 'stopwatch') ? 'block' : 'none';
       document.getElementById('cd-template-section').style.display = (mode === 'countdown') ? 'block' : 'none';
       document.getElementById('btn-save-cd').style.display = (mode === 'countdown') ? 'block' : 'none';
@@ -203,7 +181,6 @@
       document.getElementById('font-size').disabled = isAuto;
       document.getElementById('font-size-label').innerText = isAuto ? "Auto" : fontSize;
 
-      // Update State
       sbState.mode = mode;
       sbState.isAuto = isAuto;
       sbState.fontSize = fontSize;
@@ -212,8 +189,8 @@
       sbState.presentationPath = presentationPath;
       sbState.isPrompter = (mode === 'prompter');
       sbState.isPresentation = (mode === 'presentation');
-      sbState.isBlinking = false; // Standby ga perlu kedip
-      sbState.isPlayingPrompter = false; // Standby ga jalan otomatis
+      sbState.isBlinking = false; 
+      sbState.isPlayingPrompter = false; 
 
       if (mode === 'countdown') {
           let m = parseInt(document.getElementById('minutes').value) || 0;
@@ -237,13 +214,11 @@
       renderBox('sb', sbState);
   }
 
-  // --- FUNGSI UPDATE LIVE (TV & Box Kanan) ---
   function updateLive() {
       renderBox('lv', lvState);
-      ipcRenderer.send('update-display', lvState); // Kirim ke Layar Fullscreen
+      ipcRenderer.send('update-display', lvState); 
   }
 
-  // --- RENDERER BOX VISUAL ---
   async function renderBox(prefix, state) {
       document.getElementById(prefix + '-text-container').style.display = 'none';
       document.getElementById(prefix + '-pdf').style.display = 'none';
@@ -286,18 +261,16 @@
       return `${m}:${s}`;
   }
 
-  // --- EKSEKUTOR (TOMBOL TAKE) ---
   function start() {
-      // Cek apakah timer SEDANG jalan, dan operator HANYA ingin ganti subteks/logo (TANPA me-reset detik)
       let isUpdatingRunningTimer = (lvState.mode === 'countdown' && sbState.mode === 'countdown' && timerInterval !== null);
       let isUpdatingRunningStopwatch = (lvState.mode === 'stopwatch' && sbState.mode === 'stopwatch' && timerInterval !== null);
       
-      // Copy seluruh pengaturan Standby ke Live
+      let oldMode = lvState.mode; // Deteksi mode sebelumnya
+      
       lvState = Object.assign({}, sbState);
 
       if (lvState.mode === 'countdown') {
           if (!isUpdatingRunningTimer) {
-              // Jika ini Countdown baru (bukan sekadar update teks), jalankan mesin baru
               clearInterval(timerInterval);
               let m = parseInt(document.getElementById('minutes').value) || 0;
               let s = parseInt(document.getElementById('seconds').value) || 0;
@@ -315,7 +288,6 @@
                   updateLive();
               }, 1000);
           }
-          // Tembak tampilan awal langsung
           lvState.text = formatTime(liveTotalSeconds);
           updateLive();
           
@@ -335,17 +307,22 @@
       } else if (lvState.mode === 'prompter') {
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
+          
+          // JIKA BUKAN DARI MODE PROMPTER, BARU POSISI DIRESET KE BAWAH.
+          // JIKA SUDAH DI PROMPTER, POSISI JANGAN DI RESET MESKI TEKS BERUBAH.
+          if (oldMode !== 'prompter') {
+              livePreviewPrompterY = 180;
+          }
+          
           updateLive();
-          if(!livePreviewAnimId) { livePreviewPrompterY = 180; scrollLivePreviewPrompter(); }
+          if(!livePreviewAnimId) { scrollLivePreviewPrompter(); }
           
       } else {
-          // Mode Teks / PDF
           clearInterval(timerInterval); timerInterval = null;
           updateLive();
       }
   }
 
-  // --- TOMBOL STOP / PAUSE ---
   function stop() {
       if (lvState.mode === 'countdown' || lvState.mode === 'stopwatch') {
           clearInterval(timerInterval); timerInterval = null;
@@ -356,16 +333,13 @@
       }
   }
 
-  // --- TOMBOL CLEAR TV ---
   function reset() {
       clearInterval(timerInterval); timerInterval = null;
       cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null;
-      
       lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1 };
       updateLive();
   }
 
-  // --- KONTROL CLICKER PRESENTASI ---
   document.addEventListener('keydown', (e) => {
       if (lvState.mode === 'presentation' || sbState.mode === 'presentation') {
           if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextSlide(); } 
@@ -382,7 +356,6 @@
       if(sbState.mode === 'presentation' && sbState.presentationPath && sbState.currentSlide > 1) { sbState.currentSlide--; updateStandby(); }
   }
 
-  // --- PROMPTER PREVIEW LIVE BOX ---
   function scrollLivePreviewPrompter() {
       if (!lvState.isPlayingPrompter) { livePreviewAnimId = null; return; }
       livePreviewPrompterY -= (lvState.prompterSpeed * 0.15); 
@@ -390,7 +363,6 @@
       livePreviewAnimId = requestAnimationFrame(scrollLivePreviewPrompter);
   }
 
-  // --- UPLOAD LOGO, PDF & WORD ---
   document.getElementById('logo-file').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if(file) {
@@ -408,8 +380,7 @@
               const fileBuffer = fs.readFileSync(presentationPath);
               loadedPdfCache[presentationPath] = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
           }
-          sbState.currentSlide = 1;
-          updateStandby();
+          sbState.currentSlide = 1; updateStandby();
       }
   });
 
@@ -430,7 +401,6 @@
       }
   });
 
-  // --- TEMPLATE COUNTDOWN LOKAL ---
   let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
   function renderCdTemplates() {
       const sel = document.getElementById('cd-template-select');
@@ -438,11 +408,7 @@
       cdTemplates.forEach((t, i) => { sel.innerHTML += `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`; });
   }
   function saveCdTemplate() {
-      cdTemplates.push({ 
-          minutes: document.getElementById('minutes').value || 0, 
-          seconds: document.getElementById('seconds').value || 0, 
-          subtext: document.getElementById('cd-subtext').value || "" 
-      });
+      cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" });
       localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates();
   }
   function deleteCdTemplate() {
@@ -451,16 +417,10 @@
   }
   function loadCdTemplate() {
       const val = document.getElementById('cd-template-select').value;
-      if(val !== "") {
-          document.getElementById('minutes').value = cdTemplates[val].minutes;
-          document.getElementById('seconds').value = cdTemplates[val].seconds;
-          document.getElementById('cd-subtext').value = cdTemplates[val].subtext;
-          updateStandby();
-      }
+      if(val !== "") { document.getElementById('minutes').value = cdTemplates[val].minutes; document.getElementById('seconds').value = cdTemplates[val].seconds; document.getElementById('cd-subtext').value = cdTemplates[val].subtext; updateStandby(); }
   }
   renderCdTemplates();
 
-  // --- TEMPLATE TEKS BEBAS LOKAL ---
   let textTemplates = JSON.parse(localStorage.getItem('matadorTextTemplates')) || [];
   function renderTemplates() {
       const sel = document.getElementById('template-select');
@@ -481,7 +441,6 @@
   }
   renderTemplates();
 
-  // Inisialisasi awal saat buka aplikasi
   updateStandby();
   updateLive();
 </script>
