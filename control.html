@@ -26,12 +26,14 @@
 
     /* FORMAT TEXT SAMA PERSIS DENGAN DISPLAY.HTML */
     .vs-content-wrapper {
-        display: flex; flex-direction: column; justify-content: center; align-items: center;
-        width: 1920px; height: 1080px; box-sizing: border-box; text-align: center; position: relative; z-index: 10;
+        position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10;
     }
-    .vs-text { font-weight: bold; text-transform: uppercase; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.2; }
-    .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
-    .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
+    .vs-inner-box {
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+    }
+    .vs-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; }
+    .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
+    .vs-logo { position: absolute; top: 60px; right: 70px; height: 120px; display: none; z-index: 999; }
     .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
 
     .badge { position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:1000; border-bottom-right-radius: 8px;}
@@ -60,27 +62,29 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
-      <!-- STANDBY BOX -->
       <div class="preview-box" style="border-color: #f39c12;" id="box-standby">
           <div class="badge badge-sb">STANDBY (EDIT)</div>
           <div class="virtual-screen" id="vs-sb">
               <img id="sb-logo" class="vs-logo" src="">
               <div id="sb-content-wrapper" class="vs-content-wrapper">
-                  <div id="sb-text" class="vs-text">MATADOR TV</div>
-                  <div id="sb-subtext" class="vs-subtext"></div>
+                  <div id="sb-inner-box" class="vs-inner-box">
+                      <div id="sb-text" class="vs-text">MATADOR TV</div>
+                      <div id="sb-subtext" class="vs-subtext"></div>
+                  </div>
               </div>
               <canvas id="sb-pdf" class="vs-pdf-canvas"></canvas>
           </div>
       </div>
 
-      <!-- LIVE BOX -->
       <div class="preview-box" style="border-color: #dc3545;" id="box-live" tabindex="0">
           <div class="badge badge-lv">LIVE TV (ON AIR)</div>
           <div class="virtual-screen" id="vs-lv">
               <img id="lv-logo" class="vs-logo" src="">
               <div id="lv-content-wrapper" class="vs-content-wrapper">
-                  <div id="lv-text" class="vs-text">MATADOR TV</div>
-                  <div id="lv-subtext" class="vs-subtext"></div>
+                  <div id="lv-inner-box" class="vs-inner-box">
+                      <div id="lv-text" class="vs-text">MATADOR TV</div>
+                      <div id="lv-subtext" class="vs-subtext"></div>
+                  </div>
               </div>
               <canvas id="lv-pdf" class="vs-pdf-canvas"></canvas>
           </div>
@@ -130,9 +134,11 @@
           <input type="file" id="prompter-file" accept=".docx, .txt" style="background:white; flex: 2;" onclick="this.value=null;">
           <button class="btn-refresh" onclick="forceReloadPrompterFile()">🔄 Refresh Naskah</button>
       </div>
+      <p style="font-size:11px; margin-top:0;">*Edit file Word di komputer Anda, di-Save, lalu klik <strong>Refresh Naskah</strong> agar teks otomatis terupdate tanpa menghentikan teleprompter.</p>
+      
       <label>2. Kecepatan Gulir: <span id="speed-label">3</span></label>
       <input type="range" id="prompter-speed" min="1" max="15" value="3" style="margin-bottom:10px;" oninput="updateStandby()">
-      <textarea id="prompter-text" rows="5" placeholder="Ketik/Paste Revisi Teks Disini..." oninput="updateStandby()"></textarea>
+      <textarea id="prompter-text" rows="5" placeholder="Teks bisa diketik manual/dicopas disini..." oninput="updateStandby()"></textarea>
   </div>
 
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd; padding: 15px; border-radius: 8px;">
@@ -195,7 +201,6 @@
   let currentPdfFilePath = "";
   let fileRefreshId = 0; 
   
-  // MESIN KOORDINAT PROMPTER MASTER
   let livePrompterY = 1080;
   let livePreviewAnimId;
 
@@ -241,15 +246,14 @@
       ipcRenderer.send('update-display', lvState); 
       document.getElementById('prompter-hint').style.display = lvState.isPrompter ? 'block' : 'none';
       
-      // Jika mode prompter, paksa update posisi scroll saat UI diperbarui
       if(lvState.isPrompter) {
           document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
-          ipcRenderer.send('sync-scroll-frame', livePrompterY);
       }
   }
 
   async function renderBox(prefix, state) {
       const wrapper = document.getElementById(prefix + '-content-wrapper');
+      const innerBox = document.getElementById(prefix + '-inner-box');
       const textEl = document.getElementById(prefix + '-text');
       const subTextEl = document.getElementById(prefix + '-subtext');
       const pdfCanvas = document.getElementById(prefix + '-pdf');
@@ -271,32 +275,42 @@
               await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
           }
       } else {
-          pdfCanvas.style.display = 'none'; wrapper.style.display = 'flex';
+          pdfCanvas.style.display = 'none'; 
           textEl.innerText = state.text; subTextEl.innerText = state.subText;
           subTextEl.style.display = state.subText ? 'block' : 'none';
 
           if (state.isPrompter) {
-              wrapper.style.maxHeight = 'none'; wrapper.style.height = 'auto'; wrapper.style.position = 'absolute';
-              wrapper.style.top = '0'; wrapper.style.left = '96px'; wrapper.style.width = '1728px';
-              wrapper.style.textAlign = 'left'; wrapper.style.alignItems = 'flex-start'; wrapper.style.padding = '50px 0';
-              wrapper.style.fontSize = (state.fontSize * 19.2) + 'px';
-              textEl.style.textTransform = 'none'; subTextEl.style.display = 'none';
+              wrapper.style.display = 'block';
+              wrapper.style.position = 'absolute';
+              wrapper.style.top = '0'; wrapper.style.left = '0'; 
+              wrapper.style.width = '1920px'; wrapper.style.height = 'auto';
+              wrapper.style.padding = '192px 192px 1080px 192px';
+              innerBox.style.width = '100%';
+              
+              textEl.style.textAlign = 'left'; textEl.style.textTransform = 'none';
+              subTextEl.style.display = 'none';
+              innerBox.style.fontSize = (state.fontSize * 19.2) + 'px';
           } else {
-              wrapper.style.position = 'relative'; wrapper.style.transform = 'none';
-              wrapper.style.top = 'auto'; wrapper.style.left = 'auto'; wrapper.style.width = '1920px';
-              wrapper.style.textAlign = 'center'; wrapper.style.alignItems = 'center'; wrapper.style.padding = '96px';
-              textEl.style.textTransform = 'uppercase';
+              wrapper.style.display = 'flex';
+              wrapper.style.position = 'absolute'; wrapper.style.transform = 'none';
+              wrapper.style.top = '0'; wrapper.style.left = '0'; 
+              wrapper.style.width = '1920px'; wrapper.style.height = '1080px';
+              wrapper.style.padding = '0';
+              innerBox.style.width = '1536px';
+              
+              textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase';
+              subTextEl.style.textAlign = 'center';
 
               if (state.isAuto) {
                   let currentSize = 35;
-                  wrapper.style.fontSize = (currentSize * 19.2) + 'px';
-                  // Trick memanipulasi DOM untuk menghitung scrollHeight seakan di layar 1080p
-                  setTimeout(() => {
-                      while ((textEl.scrollHeight > 1080 * 0.85 || textEl.scrollWidth > 1920 * 0.85) && currentSize > 2) {
-                          currentSize -= 0.5; wrapper.style.fontSize = (currentSize * 19.2) + 'px';
-                      }
-                  }, 10);
-              } else { wrapper.style.fontSize = (state.fontSize * 19.2) + 'px'; }
+                  innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                  void innerBox.offsetHeight; 
+                  while (innerBox.offsetHeight > 864 && currentSize > 2) {
+                      currentSize -= 1; innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                  }
+              } else { 
+                  innerBox.style.fontSize = (state.fontSize * 19.2) + 'px'; 
+              }
           }
       }
       
@@ -310,22 +324,12 @@
       return `${m}:${s}`;
   }
 
-  // --- MESIN SCROLL TUNGGAL ---
   function runPrompterLoop() {
       if (!lvState.isPlayingPrompter) return;
       livePrompterY -= (lvState.prompterSpeed * 1.5); 
-      
       document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
-      ipcRenderer.send('sync-scroll-frame', livePrompterY);
-      
+      ipcRenderer.send('sync-scroll', { deltaY: (lvState.prompterSpeed * 1.5) });
       livePreviewAnimId = requestAnimationFrame(runPrompterLoop);
-  }
-
-  function handleManualScroll(deltaY) {
-      if(lvState.mode !== 'prompter') return;
-      livePrompterY -= (deltaY * 2.0); // Kecepatan scroll manual
-      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
-      ipcRenderer.send('sync-scroll-frame', livePrompterY);
   }
 
   function start() {
@@ -358,7 +362,7 @@
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
           
-          if (oldMode !== 'prompter') livePrompterY = 1080; // Posisi dari bawah 1920x1080
+          if (oldMode !== 'prompter') livePrompterY = 1080;
           
           updateLive();
           if(!livePreviewAnimId) runPrompterLoop();
@@ -395,7 +399,15 @@
   });
 
   const boxLive = document.getElementById('box-live');
-  boxLive.addEventListener('wheel', (e) => { if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }});
+  boxLive.addEventListener('wheel', (e) => {
+      if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }
+  });
+
+  function handleManualScroll(deltaY) {
+      livePrompterY -= (deltaY * 2.0); 
+      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+      ipcRenderer.send('sync-scroll', { deltaY: (deltaY * 2.0) });
+  }
 
   function nextSlide() { if(lvState.mode === 'presentation' && lvState.presentationPath) { lvState.currentSlide++; updateLive(); } if(sbState.mode === 'presentation' && sbState.presentationPath) { sbState.currentSlide++; updateStandby(); } }
   function prevSlide() { if(lvState.mode === 'presentation' && lvState.presentationPath && lvState.currentSlide > 1) { lvState.currentSlide--; updateLive(); } if(sbState.mode === 'presentation' && sbState.presentationPath && sbState.currentSlide > 1) { sbState.currentSlide--; updateStandby(); } }
