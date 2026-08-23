@@ -12,14 +12,12 @@
     
     .dual-preview-container { display: flex; gap: 15px; margin-bottom: 20px; }
     
-    /* KOTAK PREVIEW MINI (Skala Persentase) */
     .preview-box { flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; border: 3px solid transparent; }
     
     .screen-container { width: 100%; height: 100%; position: relative; background: black; overflow: hidden; }
     .pdf-canvas { display: none; width: 100%; height: 100%; object-fit: contain; position: absolute; top:0; left:0; z-index: 1;}
     .vs-logo { position: absolute; top: 5%; right: 5%; height: 10%; z-index: 100; display: none; }
     
-    /* LAYOUT SAMA PERSIS DENGAN TV DISPLAY */
     .center-wrapper { position: absolute; top:0; left:0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
     .center-inner { width: 90%; text-align: center; }
     .center-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; color: white; }
@@ -58,7 +56,6 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
-      <!-- STANDBY BOX -->
       <div class="preview-box" style="border-color: #f39c12;" id="box-standby">
           <div class="badge badge-sb">STANDBY (EDIT)</div>
           <div class="screen-container" id="vs-sb">
@@ -78,7 +75,6 @@
           </div>
       </div>
 
-      <!-- LIVE BOX -->
       <div class="preview-box" style="border-color: #dc3545;" id="box-live" tabindex="0">
           <div class="badge badge-lv">LIVE TV (ON AIR)</div>
           <div class="screen-container" id="vs-lv">
@@ -199,14 +195,12 @@
   let currentPdfFilePath = "";
   let fileRefreshId = 0; 
   
-  // Koordinat Y menggunakan persentase (%)
   let livePrompterY = 100;
   let livePreviewAnimId;
 
   let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100 };
   let lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100 };
 
-  // SET DEFAULT FONT PROMPTER = 3
   function handleModeChange() {
       const mode = document.getElementById('mode').value;
       if (mode === 'prompter') {
@@ -321,11 +315,10 @@
           if (state.isAuto) {
               let size = 35;
               centerInner.style.fontSize = (size * cw / 100) + 'px';
-              setTimeout(() => {
-                  while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
-                      size -= 0.5; centerInner.style.fontSize = (size * cw / 100) + 'px';
-                  }
-              }, 10);
+              // PERBAIKAN: Menghapus setTimeout agar kalkulasi instan tanpa kedip
+              while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
+                  size -= 0.5; centerInner.style.fontSize = (size * cw / 100) + 'px';
+              }
           } else { centerInner.style.fontSize = (state.fontSize * cw / 100) + 'px'; }
       }
       
@@ -341,7 +334,7 @@
 
   function runPrompterLoop() {
       if (!lvState.isPlayingPrompter) return;
-      livePrompterY -= (lvState.prompterSpeed * 0.05); // Kecepatan scroll responsif persentase
+      livePrompterY -= (lvState.prompterSpeed * 0.05); 
       document.getElementById('lv-scroll-wrapper').style.top = `${livePrompterY}%`;
       ipcRenderer.send('sync-scroll-absolute', livePrompterY);
       livePreviewAnimId = requestAnimationFrame(runPrompterLoop);
@@ -377,7 +370,7 @@
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
           
-          if (oldMode !== 'prompter') livePrompterY = 100; // Mulai dari dasar layar (100%)
+          if (oldMode !== 'prompter') livePrompterY = 100; 
           
           updateLive();
           if(!livePreviewAnimId) runPrompterLoop();
