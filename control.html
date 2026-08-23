@@ -12,18 +12,21 @@
     
     .dual-preview-container { display: flex; gap: 15px; margin-bottom: 20px; }
     
+    /* KOTAK PREVIEW MINI (Skala Persentase) */
     .preview-box { flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; border: 3px solid transparent; }
     
-    .virtual-screen { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; background: black; color: white; overflow: hidden; }
+    .screen-container { width: 100%; height: 100%; position: relative; background: black; overflow: hidden; }
+    .pdf-canvas { display: none; width: 100%; height: 100%; object-fit: contain; position: absolute; top:0; left:0; z-index: 1;}
+    .vs-logo { position: absolute; top: 5%; right: 5%; height: 10%; z-index: 100; display: none; }
+    
+    /* LAYOUT SAMA PERSIS DENGAN TV DISPLAY */
+    .center-wrapper { position: absolute; top:0; left:0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; }
+    .center-inner { width: 90%; text-align: center; }
+    .center-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; color: white; }
+    .center-subtext { font-weight: bold; color: #ffeb3b; margin-top: 2%; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; font-size: 0.35em; }
 
-    .vs-content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .vs-inner-box { box-sizing: border-box; width: 1840px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
-    
-    .vs-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.3; }
-    .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
-    
-    .vs-logo { position: absolute; top: 50px; right: 60px; height: 120px; display: none; z-index: 999; }
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+    .scroll-wrapper { position: absolute; top: 100%; left: 5%; width: 90%; z-index: 10; }
+    .scroll-text { font-weight: bold; text-align: left; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.4; color: white; padding-bottom: 50vh; }
 
     .badge { position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:1000; border-bottom-right-radius: 8px;}
     .badge-sb { background: #f39c12; color: white; }
@@ -55,35 +58,47 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
+      <!-- STANDBY BOX -->
       <div class="preview-box" style="border-color: #f39c12;" id="box-standby">
           <div class="badge badge-sb">STANDBY (EDIT)</div>
-          <div class="virtual-screen" id="vs-sb">
+          <div class="screen-container" id="vs-sb">
               <img id="sb-logo" class="vs-logo" src="">
-              <div id="sb-content-wrapper" class="vs-content-wrapper">
-                  <div id="sb-inner-box" class="vs-inner-box">
-                      <div id="sb-text" class="vs-text">MATADOR TV</div>
-                      <div id="sb-subtext" class="vs-subtext"></div>
+              <canvas id="sb-pdf" class="pdf-canvas"></canvas>
+              
+              <div id="sb-center-wrapper" class="center-wrapper">
+                  <div id="sb-center-inner" class="center-inner">
+                      <div id="sb-center-text" class="center-text">MATADOR TV</div>
+                      <div id="sb-center-subtext" class="center-subtext"></div>
                   </div>
               </div>
-              <canvas id="sb-pdf" class="vs-pdf-canvas"></canvas>
+              
+              <div id="sb-scroll-wrapper" class="scroll-wrapper">
+                  <div id="sb-scroll-text" class="scroll-text"></div>
+              </div>
           </div>
       </div>
 
+      <!-- LIVE BOX -->
       <div class="preview-box" style="border-color: #dc3545;" id="box-live" tabindex="0">
           <div class="badge badge-lv">LIVE TV (ON AIR)</div>
-          <div class="virtual-screen" id="vs-lv">
+          <div class="screen-container" id="vs-lv">
               <img id="lv-logo" class="vs-logo" src="">
-              <div id="lv-content-wrapper" class="vs-content-wrapper">
-                  <div id="lv-inner-box" class="vs-inner-box">
-                      <div id="lv-text" class="vs-text">MATADOR TV</div>
-                      <div id="lv-subtext" class="vs-subtext"></div>
+              <canvas id="lv-pdf" class="pdf-canvas"></canvas>
+              
+              <div id="lv-center-wrapper" class="center-wrapper">
+                  <div id="lv-center-inner" class="center-inner">
+                      <div id="lv-center-text" class="center-text">MATADOR TV</div>
+                      <div id="lv-center-subtext" class="center-subtext"></div>
                   </div>
               </div>
-              <canvas id="lv-pdf" class="vs-pdf-canvas"></canvas>
+              
+              <div id="lv-scroll-wrapper" class="scroll-wrapper">
+                  <div id="lv-scroll-text" class="scroll-text"></div>
+              </div>
           </div>
       </div>
   </div>
-  <p class="scroll-hint" id="prompter-hint" style="display:none; text-align:right;">* Arahkan kursor ke Box Merah dan Scroll Roda Mouse / Panah Keyboard untuk mengatur posisi teks.</p>
+  <p class="scroll-hint" id="prompter-hint" style="display:none; text-align:right;">* Arahkan kursor ke Box Merah dan Scroll Roda Mouse / Panah Keyboard untuk manual prompter.</p>
 
   <div class="control-group">
       <label>Mode Setup:</label>
@@ -175,17 +190,6 @@
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-  function resizePreviews() {
-      const boxes = document.querySelectorAll('.preview-box');
-      boxes.forEach(box => {
-          const vs = box.querySelector('.virtual-screen');
-          const scale = box.clientWidth / 1920;
-          vs.style.transform = `scale(${scale})`;
-      });
-  }
-  window.addEventListener('resize', resizePreviews);
-  setTimeout(resizePreviews, 100);
-
   let timerInterval = null;
   let liveTotalSeconds = 0;
   let logoBase64 = "";
@@ -195,13 +199,14 @@
   let currentPdfFilePath = "";
   let fileRefreshId = 0; 
   
-  let livePrompterY = 0;
+  // Koordinat Y menggunakan persentase (%)
+  let livePrompterY = 100;
   let livePreviewAnimId;
 
-  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 0 };
-  let lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 0 };
+  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100 };
+  let lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100 };
 
-  // OTOMATIS SET DEFAULT FONT SIZE KE 3 SAAT PILIH PROMPTER
+  // SET DEFAULT FONT PROMPTER = 3
   function handleModeChange() {
       const mode = document.getElementById('mode').value;
       if (mode === 'prompter') {
@@ -264,69 +269,68 @@
   }
 
   async function renderBox(prefix, state) {
-      const wrapper = document.getElementById(prefix + '-content-wrapper');
-      const innerBox = document.getElementById(prefix + '-inner-box');
-      const textEl = document.getElementById(prefix + '-text');
-      const subTextEl = document.getElementById(prefix + '-subtext');
+      const centerWrapper = document.getElementById(prefix + '-center-wrapper');
+      const centerInner = document.getElementById(prefix + '-center-inner');
+      const centerText = document.getElementById(prefix + '-center-text');
+      const centerSubtext = document.getElementById(prefix + '-center-subtext');
+      
+      const scrollWrapper = document.getElementById(prefix + '-scroll-wrapper');
+      const scrollText = document.getElementById(prefix + '-scroll-text');
+      
       const pdfCanvas = document.getElementById(prefix + '-pdf');
       const logoEl = document.getElementById(prefix + '-logo');
+      const container = document.getElementById('vs-' + prefix);
+      
+      let cw = container.clientWidth;
+      let ch = container.clientHeight;
+
+      centerText.innerText = state.text;
+      centerSubtext.innerText = state.subText;
+      scrollText.innerText = state.text;
+
+      if (state.subText) { centerSubtext.style.display = 'block'; } 
+      else { centerSubtext.style.display = 'none'; }
 
       if (state.isPresentation) {
-          wrapper.style.display = 'none'; pdfCanvas.style.display = 'block';
+          centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'none';
+          pdfCanvas.style.display = 'block';
           if (state.presentationPath && loadedPdfCache[state.presentationPath]) {
               const doc = loadedPdfCache[state.presentationPath];
               let slideNum = state.currentSlide > doc.numPages ? doc.numPages : state.currentSlide;
               const page = await doc.getPage(slideNum);
               const ctx = pdfCanvas.getContext('2d');
               const viewport = page.getViewport({ scale: 1 });
-              const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
+              const scale = Math.min(cw / viewport.width, ch / viewport.height);
               const scaledViewport = page.getViewport({ scale: scale });
               pdfCanvas.height = scaledViewport.height; pdfCanvas.width = scaledViewport.width;
-              pdfCanvas.style.left = ((1920 - scaledViewport.width)/2) + 'px';
-              pdfCanvas.style.top = ((1080 - scaledViewport.height)/2) + 'px';
+              pdfCanvas.style.left = ((cw - scaledViewport.width)/2) + 'px';
+              pdfCanvas.style.top = ((ch - scaledViewport.height)/2) + 'px';
               await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
           }
+      } else if (state.isPrompter) {
+          pdfCanvas.style.display = 'none'; centerWrapper.style.display = 'none';
+          scrollWrapper.style.display = 'block';
+          
+          scrollWrapper.style.top = (prefix === 'lv') ? `${state.livePrompterY}%` : `10%`;
+          scrollText.style.fontSize = (state.fontSize * cw / 100) + 'px';
+          
       } else {
-          pdfCanvas.style.display = 'none'; wrapper.style.display = 'flex';
-          textEl.innerText = state.text; subTextEl.innerText = state.subText;
-          subTextEl.style.display = state.subText ? 'block' : 'none';
-
-          if (state.isPrompter) {
-              wrapper.style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
-              innerBox.style.display = 'block';
-              innerBox.style.width = '1840px';
-              innerBox.style.margin = '0 auto';
-              innerBox.style.paddingTop = '800px'; 
-              innerBox.style.paddingBottom = '1080px';
-              textEl.style.textAlign = 'left'; textEl.style.textTransform = 'none';
-              subTextEl.style.display = 'none';
-              innerBox.style.fontSize = (state.fontSize * 20) + 'px';
-          } else {
-              wrapper.style.transform = 'none';
-              innerBox.style.display = 'flex';
-              innerBox.style.flexDirection = 'column';
-              innerBox.style.justifyContent = 'center';
-              innerBox.style.alignItems = 'center';
-              innerBox.style.width = '1840px';
-              innerBox.style.margin = '0';
-              innerBox.style.padding = '0';
-              textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase';
-              subTextEl.style.textAlign = 'center';
-
-              if (state.isAuto) {
-                  let currentSize = 45;
-                  innerBox.style.fontSize = (currentSize * 20) + 'px';
-                  setTimeout(() => {
-                      while (innerBox.offsetHeight > 900 && currentSize > 2) {
-                          currentSize -= 1; innerBox.style.fontSize = (currentSize * 20) + 'px';
-                      }
-                  }, 10);
-              } else { innerBox.style.fontSize = (state.fontSize * 20) + 'px'; }
-          }
+          pdfCanvas.style.display = 'none'; scrollWrapper.style.display = 'none';
+          centerWrapper.style.display = 'flex';
+          
+          if (state.isAuto) {
+              let size = 35;
+              centerInner.style.fontSize = (size * cw / 100) + 'px';
+              setTimeout(() => {
+                  while ((centerInner.offsetHeight > ch * 0.85 || centerInner.scrollWidth > cw * 0.9) && size > 2) {
+                      size -= 0.5; centerInner.style.fontSize = (size * cw / 100) + 'px';
+                  }
+              }, 10);
+          } else { centerInner.style.fontSize = (state.fontSize * cw / 100) + 'px'; }
       }
       
       logoEl.src = state.logoBase64; logoEl.style.display = state.logoBase64 ? 'block' : 'none';
-      if (state.isBlinking) textEl.classList.add('blink-red'); else textEl.classList.remove('blink-red');
+      if (state.isBlinking) centerText.classList.add('blink-red'); else centerText.classList.remove('blink-red');
   }
 
   function formatTime(sec) {
@@ -337,8 +341,8 @@
 
   function runPrompterLoop() {
       if (!lvState.isPlayingPrompter) return;
-      livePrompterY -= (lvState.prompterSpeed * 1.5); 
-      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+      livePrompterY -= (lvState.prompterSpeed * 0.05); // Kecepatan scroll responsif persentase
+      document.getElementById('lv-scroll-wrapper').style.top = `${livePrompterY}%`;
       ipcRenderer.send('sync-scroll-absolute', livePrompterY);
       livePreviewAnimId = requestAnimationFrame(runPrompterLoop);
   }
@@ -372,7 +376,9 @@
       } else if (lvState.mode === 'prompter') {
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
-          if (oldMode !== 'prompter') livePrompterY = 1080; 
+          
+          if (oldMode !== 'prompter') livePrompterY = 100; // Mulai dari dasar layar (100%)
+          
           updateLive();
           if(!livePreviewAnimId) runPrompterLoop();
           
@@ -389,8 +395,8 @@
   function reset() {
       clearInterval(timerInterval); timerInterval = null;
       cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null;
-      livePrompterY = 0;
-      lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 0 };
+      livePrompterY = 100;
+      lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100 };
       updateLive();
   }
 
@@ -400,17 +406,19 @@
           else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
       }
       if (lvState.mode === 'prompter') {
-          if (e.key === 'ArrowUp') { e.preventDefault(); handleManualScroll(-50); } 
-          else if (e.key === 'ArrowDown') { e.preventDefault(); handleManualScroll(50); }
+          if (e.key === 'ArrowUp') { e.preventDefault(); handleManualScroll(-5); } 
+          else if (e.key === 'ArrowDown') { e.preventDefault(); handleManualScroll(5); }
       }
   });
 
   const boxLive = document.getElementById('box-live');
-  boxLive.addEventListener('wheel', (e) => { if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }});
+  boxLive.addEventListener('wheel', (e) => {
+      if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY * 0.05); }
+  });
 
   function handleManualScroll(deltaY) {
-      livePrompterY -= (deltaY * 2.0); 
-      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+      livePrompterY -= deltaY; 
+      document.getElementById('lv-scroll-wrapper').style.top = `${livePrompterY}%`;
       ipcRenderer.send('sync-scroll-absolute', livePrompterY);
   }
 
@@ -432,8 +440,7 @@
   }
 
   document.getElementById('prompter-file').addEventListener('change', function(e) {
-      if(!e.target.files[0]) return;
-      currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile();
+      if(!e.target.files[0]) return; currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile();
   });
 
   async function forceReloadPdfFile() {
