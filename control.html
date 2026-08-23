@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <title>Matador TV - Operator Panel</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
-  <!-- Tambahan PDF.js untuk layar preview operator -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; padding: 20px; color: #333; }
@@ -21,10 +20,7 @@
     @keyframes blink { 50% { opacity: 0; } }
     .logo-preview { position: absolute; top: 10px; right: 10px; height: 30px; z-index: 100; }
 
-    /* Kanvas PDF untuk Preview */
     #preview-pdf { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
-    
-    /* Box Prompter untuk Preview */
     #preview-prompter-box { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; text-align: left; padding: 15px; font-size: 14px; box-sizing: border-box; background: #111; }
     #preview-prompter-text { position: absolute; width: calc(100% - 30px); white-space: pre-wrap; }
 
@@ -51,20 +47,12 @@
   <label>Preview Layar TV (Live Monitor):</label>
   <div id="preview-container">
       <img id="prev-logo" class="logo-preview" style="display:none;">
-      
-      <!-- Preview Teks Normal -->
       <div id="prev-text-container" style="display: flex; flex-direction: column; align-items: center;">
           <div id="prev-text" style="font-size: 24px;">MATADOR TV</div>
           <div id="prev-subtext" style="font-size: 12px; margin-top: 5px; color: #ffeb3b;"></div>
       </div>
-
-      <!-- Preview Presentasi PDF -->
       <canvas id="preview-pdf"></canvas>
-
-      <!-- Preview Prompter -->
-      <div id="preview-prompter-box">
-          <div id="preview-prompter-text"></div>
-      </div>
+      <div id="preview-prompter-box"><div id="preview-prompter-text"></div></div>
   </div>
 
   <div class="control-group">
@@ -78,7 +66,16 @@
       </select>
   </div>
 
+  <!-- KONTROL WAKTU & TEMPLATE COUNTDOWN -->
   <div id="time-inputs" class="control-group">
+      <div id="cd-template-section">
+          <label>Manajemen Preset Countdown:</label>
+          <div class="time-flex" style="margin-bottom: 10px;">
+              <select id="cd-template-select" style="flex: 3;"></select>
+              <button onclick="deleteCdTemplate()" style="flex: 1; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer;">Hapus</button>
+          </div>
+      </div>
+
       <label>Set Waktu (Khusus Countdown):</label>
       <div class="time-flex">
           <input type="number" id="minutes" value="1" min="0" placeholder="Menit">
@@ -86,18 +83,22 @@
       </div>
       <label style="margin-top: 10px;">Teks Tambahan Bawah Angka:</label>
       <input type="text" id="cd-subtext" placeholder="Misal: Menuju Mulai Acara...">
+      
+      <button id="btn-save-cd" onclick="saveCdTemplate()" style="margin-top:10px; background:#28a745; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%; font-weight:bold;">💾 Simpan Preset Countdown</button>
   </div>
 
+  <!-- KONTROL TEKS BEBAS & TEMPLATE TEKS -->
   <div id="text-inputs" class="control-group" style="display:none;">
-      <label>Manajemen Template Draf:</label>
+      <label>Manajemen Template Teks Bebas:</label>
       <div class="time-flex" style="margin-bottom: 10px;">
           <select id="template-select" style="flex: 3;"></select>
           <button onclick="deleteTemplate()" style="flex: 1; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer;">Hapus</button>
       </div>
       <textarea id="custom-text" rows="3" placeholder="Masukkan teks info/pengumuman..."></textarea>
-      <button onclick="saveTemplate()" style="margin-top:5px; background:#28a745; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%; font-weight:bold;">💾 Simpan Template</button>
+      <button onclick="saveTemplate()" style="margin-top:5px; background:#28a745; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%; font-weight:bold;">💾 Simpan Template Teks</button>
   </div>
 
+  <!-- KONTROL PROMPTER -->
   <div id="prompter-inputs" class="control-group" style="display:none; background: #e3f2fd; padding: 15px; border-radius: 8px;">
       <label>1. Upload Naskah (.docx / .txt):</label>
       <input type="file" id="prompter-file" accept=".docx, .txt" style="background:white; padding:8px; margin-bottom:10px;">
@@ -106,10 +107,10 @@
       <textarea id="prompter-text" rows="5" placeholder="Teks prompter akan muncul di sini..."></textarea>
   </div>
 
+  <!-- KONTROL PRESENTASI -->
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd; padding: 15px; border-radius: 8px;">
       <label>1. Upload File Presentasi (.PDF):</label>
       <input type="file" id="presentation-file" accept=".pdf" style="background:white; padding:8px; margin-bottom:10px;">
-      
       <label>2. Kontrol Slide (Support Clicker):</label>
       <div style="display: flex; gap: 10px;">
           <button onclick="prevSlide()" style="flex: 1; padding: 15px; background:#6c757d; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">⬅ PREV</button>
@@ -117,6 +118,7 @@
       </div>
   </div>
 
+  <!-- AUTO SIZE & LOGO -->
   <div class="control-group" style="background: #e9ecef; padding: 15px; border-radius: 8px;">
       <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
           <label style="margin: 0;">Atur Ukuran Teks: <span id="font-size-label">Auto</span></label>
@@ -153,12 +155,10 @@
   let currentBlinkStatus = false;
   let logoBase64 = "";
 
-  // Variabel Presentasi
   let presentationPath = "";
   let currentSlide = 1;
   let localPdfDoc = null;
 
-  // Variabel Prompter Preview
   let isPlayingPrompter = false;
   let previewPrompterY = 200;
   let previewAnimId;
@@ -167,12 +167,71 @@
   document.getElementById('mode').addEventListener('change', (e) => {
       mode = e.target.value;
       document.getElementById('time-inputs').style.display = (mode === 'countdown' || mode === 'stopwatch') ? 'block' : 'none';
+      document.getElementById('cd-template-section').style.display = (mode === 'countdown') ? 'block' : 'none';
+      document.getElementById('btn-save-cd').style.display = (mode === 'countdown') ? 'block' : 'none';
+      
       document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
       document.getElementById('prompter-inputs').style.display = (mode === 'prompter') ? 'block' : 'none';
       document.getElementById('presentation-inputs').style.display = (mode === 'presentation') ? 'block' : 'none';
   });
 
-  // --- BACA PDF LOKAL UNTUK PREVIEW ---
+  // --- LOGIKA TEMPLATE COUNTDOWN ---
+  let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
+  function renderCdTemplates() {
+      const sel = document.getElementById('cd-template-select');
+      sel.innerHTML = '<option value="">-- Pilih Preset Countdown --</option>';
+      cdTemplates.forEach((t, i) => { 
+          sel.innerHTML += `<option value="${i}">Preset ${i+1}: ${t.minutes}m ${t.seconds}s - ${t.subtext.substring(0, 15)}...</option>`; 
+      });
+  }
+  function saveCdTemplate() {
+      const m = document.getElementById('minutes').value || 0;
+      const s = document.getElementById('seconds').value || 0;
+      const text = document.getElementById('cd-subtext').value || "";
+      cdTemplates.push({ minutes: m, seconds: s, subtext: text });
+      localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates));
+      renderCdTemplates();
+  }
+  function deleteCdTemplate() {
+      const sel = document.getElementById('cd-template-select');
+      if(sel.value !== "") { 
+          cdTemplates.splice(sel.value, 1); 
+          localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); 
+          renderCdTemplates(); 
+          document.getElementById('cd-subtext').value = "";
+      }
+  }
+  document.getElementById('cd-template-select').addEventListener('change', (e) => {
+      if(e.target.value !== "") {
+          const t = cdTemplates[e.target.value];
+          document.getElementById('minutes').value = t.minutes;
+          document.getElementById('seconds').value = t.seconds;
+          document.getElementById('cd-subtext').value = t.subtext;
+      }
+  });
+  renderCdTemplates();
+
+  // --- LOGIKA TEMPLATE TEKS BEBAS ---
+  let textTemplates = JSON.parse(localStorage.getItem('matadorTextTemplates')) || [];
+  function renderTemplates() {
+      const sel = document.getElementById('template-select');
+      sel.innerHTML = '<option value="">-- Pilih Template Teks --</option>';
+      textTemplates.forEach((t, i) => { sel.innerHTML += `<option value="${i}">Teks ${i+1}: ${t.substring(0, 15)}...</option>`; });
+  }
+  function saveTemplate() {
+      const val = document.getElementById('custom-text').value;
+      if(val) { textTemplates.push(val); localStorage.setItem('matadorTextTemplates', JSON.stringify(textTemplates)); renderTemplates(); }
+  }
+  function deleteTemplate() {
+      const sel = document.getElementById('template-select');
+      if(sel.value !== "") { textTemplates.splice(sel.value, 1); localStorage.setItem('matadorTextTemplates', JSON.stringify(textTemplates)); renderTemplates(); document.getElementById('custom-text').value = ""; }
+  }
+  document.getElementById('template-select').addEventListener('change', (e) => {
+      if(e.target.value !== "") document.getElementById('custom-text').value = textTemplates[e.target.value];
+  });
+  renderTemplates();
+
+  // --- LOGIKA BACA FILE & CLICKER (TETAP SAMA) ---
   document.getElementById('presentation-file').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (file) {
@@ -185,21 +244,19 @@
       }
   });
 
-  // Render PDF ke kotak kecil di Operator
   async function renderLocalPdf() {
       if(!localPdfDoc) return;
       const page = await localPdfDoc.getPage(currentSlide);
       const canvas = document.getElementById('preview-pdf');
       const ctx = canvas.getContext('2d');
       const viewport = page.getViewport({ scale: 1 });
-      const scale = Math.min(600 / viewport.width, 200 / viewport.height); // Disesuaikan ukuran box preview
+      const scale = Math.min(600 / viewport.width, 200 / viewport.height);
       const scaledViewport = page.getViewport({ scale: scale });
       canvas.height = scaledViewport.height;
       canvas.width = scaledViewport.width;
       await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
   }
 
-  // --- KONTROL CLICKER ---
   document.addEventListener('keydown', (e) => {
       if (mode === 'presentation') {
           if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextSlide(); } 
@@ -219,16 +276,14 @@
       updatePreviewAndTV("SLIDE " + currentSlide, false);
   }
 
-  // --- LOGIKA ANIMASI PROMPTER DI LAYAR OPERATOR ---
   function scrollPreviewPrompter() {
       if (!isPlayingPrompter) return;
       const speed = document.getElementById('prompter-speed').value;
-      previewPrompterY -= (speed * 0.15); // Skala kecepatan dikecilkan untuk layar kecil
+      previewPrompterY -= (speed * 0.15); 
       document.getElementById('preview-prompter-text').style.transform = `translateY(${previewPrompterY}px)`;
       previewAnimId = requestAnimationFrame(scrollPreviewPrompter);
   }
 
-  // --- UPLOAD LOGO & NASKAH ---
   document.getElementById('logo-file').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if(file) {
@@ -244,8 +299,7 @@
       if(file.name.endsWith('.docx')) {
           const reader = new FileReader();
           reader.onload = function(e2) {
-              mammoth.extractRawText({arrayBuffer: e2.target.result})
-                  .then(function(result){ document.getElementById('prompter-text').value = result.value; })
+              mammoth.extractRawText({arrayBuffer: e2.target.result}).then(function(result){ document.getElementById('prompter-text').value = result.value; })
           };
           reader.readAsArrayBuffer(file);
       } else if(file.name.endsWith('.txt')) {
@@ -255,39 +309,21 @@
       }
   });
 
-  // --- LOGIKA TEMPLATE ---
-  let templates = JSON.parse(localStorage.getItem('matadorTemplates')) || [];
-  function renderTemplates() {
-      const sel = document.getElementById('template-select');
-      sel.innerHTML = '<option value="">-- Pilih Template --</option>';
-      templates.forEach((t, i) => { sel.innerHTML += `<option value="${i}">Teks ${i+1}: ${t.substring(0, 15)}...</option>`; });
-  }
-  function saveTemplate() {
-      const val = document.getElementById('custom-text').value;
-      if(val) { templates.push(val); localStorage.setItem('matadorTemplates', JSON.stringify(templates)); renderTemplates(); }
-  }
-  function deleteTemplate() {
-      const sel = document.getElementById('template-select');
-      if(sel.value !== "") { templates.splice(sel.value, 1); localStorage.setItem('matadorTemplates', JSON.stringify(templates)); renderTemplates(); document.getElementById('custom-text').value = ""; }
-  }
-  document.getElementById('template-select').addEventListener('change', (e) => {
-      if(e.target.value !== "") document.getElementById('custom-text').value = templates[e.target.value];
-  });
-  renderTemplates();
-
   document.getElementById('auto-size').addEventListener('change', (e) => {
       document.getElementById('font-size').disabled = e.target.checked;
       document.getElementById('font-size-label').innerText = e.target.checked ? "Auto" : document.getElementById('font-size').value;
       updatePreviewAndTV(currentText, currentBlinkStatus);
   });
+  
   document.getElementById('font-size').addEventListener('input', (e) => {
       document.getElementById('font-size-label').innerText = e.target.value;
       updatePreviewAndTV(currentText, currentBlinkStatus);
   });
+  
   document.getElementById('prompter-speed').addEventListener('input', (e) => { document.getElementById('speed-label').innerText = e.target.value; });
 
 
-  // === MESIN UTAMA UPDATE TAMPILAN PREVIEW & TV ===
+  // === MESIN UTAMA ===
   function updatePreviewAndTV(text, isBlinking = false) {
       currentText = text;
       currentBlinkStatus = isBlinking;
@@ -308,7 +344,6 @@
       const prompterSpeed = document.getElementById('prompter-speed').value;
       const subText = (mode === 'countdown' || mode === 'stopwatch') ? document.getElementById('cd-subtext').value : "";
 
-      // ATUR UI PREVIEW LOKAL
       prevTextContainer.style.display = 'none';
       prevPdf.style.display = 'none';
       prevPrompter.style.display = 'none';
@@ -328,7 +363,6 @@
       if (isBlinking) prevText.classList.add('blink-red'); else prevText.classList.remove('blink-red');
       if(logoBase64) { prevLogo.src = logoBase64; prevLogo.style.display = 'block'; } else { prevLogo.style.display = 'none'; }
 
-      // KIRIM KE TV
       ipcRenderer.send('update-display', { 
           text, subText, isBlinking, logoBase64, isAuto, fontSize: fontSizeVal, 
           isPrompter, prompterSpeed, isPlayingPrompter,
@@ -395,7 +429,7 @@
       else if (mode === 'prompter') {
           isPlayingPrompter = false; 
           cancelAnimationFrame(previewAnimId);
-          previewPrompterY = 200; // Reset posisi lokal
+          previewPrompterY = 200;
           document.getElementById('preview-prompter-text').style.transform = `translateY(${previewPrompterY}px)`;
           updatePreviewAndTV("##RESET_PROMPTER##", false);
           setTimeout(() => { updatePreviewAndTV(document.getElementById('prompter-text').value, false); }, 50);
