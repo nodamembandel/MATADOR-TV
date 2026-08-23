@@ -11,7 +11,7 @@ function createWindows() {
     webPreferences: { 
         nodeIntegration: true, 
         contextIsolation: false,
-        backgroundThrottling: false // Mencegah timer mati saat standby
+        backgroundThrottling: false
     }
   });
   controlWindow.loadFile('control.html');
@@ -56,5 +56,12 @@ app.whenReady().then(createWindows);
 ipcMain.on('update-display', (event, data) => {
   if (displayWindow) {
     displayWindow.webContents.send('sync-display', data);
+  }
+});
+
+// Jalur khusus untuk mengatur posisi scroll Teleprompter
+ipcMain.on('scroll-prompter-live', (event, data) => {
+  if (displayWindow) {
+    displayWindow.webContents.send('sync-scroll', data);
   }
 });
