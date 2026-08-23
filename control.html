@@ -7,22 +7,39 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; padding: 20px; color: #333; margin: 0; }
-    .container { max-width: 800px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: auto; }
+    .container { max-width: 900px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: auto; }
     h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #007bff; padding-bottom: 10px; margin-bottom: 15px;}
     
     .dual-preview-container { display: flex; gap: 15px; margin-bottom: 20px; }
-    .preview-box { flex: 1; height: 180px; background: black; border-radius: 8px; position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; color: white; text-align: center; box-sizing: border-box; padding: 10px; }
-    .badge-sb { background: #f39c12; color: white; position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:100; border-bottom-right-radius: 8px;}
-    .badge-lv { background: #dc3545; color: white; position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:100; border-bottom-right-radius: 8px; animation: live-pulse 2s infinite;}
     
+    /* KOTAK PREVIEW 16:9 SEJATI */
+    .preview-box {
+        flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative;
+        overflow: hidden; box-sizing: border-box; border: 3px solid transparent;
+    }
+    
+    /* VIRTUAL SCREEN 1920x1080 DI DALAM PREVIEW */
+    .virtual-screen {
+        width: 1920px; height: 1080px; position: absolute; top: 0; left: 0;
+        transform-origin: top left; background: black; color: white; overflow: hidden;
+    }
+
+    /* FORMAT TEXT SAMA PERSIS DENGAN DISPLAY.HTML */
+    .vs-content-wrapper {
+        display: flex; flex-direction: column; justify-content: center; align-items: center;
+        width: 1920px; height: 1080px; box-sizing: border-box; text-align: center; position: relative; z-index: 10;
+    }
+    .vs-text { font-weight: bold; text-transform: uppercase; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; line-height: 1.2; }
+    .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; }
+    .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+
+    .badge { position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:1000; border-bottom-right-radius: 8px;}
+    .badge-sb { background: #f39c12; color: white; }
+    .badge-lv { background: #dc3545; color: white; animation: live-pulse 2s infinite;}
     @keyframes live-pulse { 0% { background: #dc3545; } 50% { background: #ff0019; } 100% { background: #dc3545; } }
     .blink-red { color: #ff3333; animation: blink 1s infinite; }
     @keyframes blink { 50% { opacity: 0; } }
-    
-    .logo-preview { position: absolute; top: 10px; right: 10px; height: 30px; z-index: 100; }
-    .preview-pdf { display: none; max-width: 100%; max-height: 100%; object-fit: contain; }
-    .preview-prompter { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; text-align: left; padding: 15px; font-size: 14px; box-sizing: border-box; background: #111; }
-    .preview-prompter-text { position: absolute; width: calc(100% - 30px); white-space: pre-wrap; word-wrap: break-word; }
 
     .control-group { margin-bottom: 12px; }
     label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 13px; }
@@ -31,12 +48,9 @@
     .time-flex { display: flex; gap: 10px; }
     
     .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
-    .btn-start { background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; padding: 15px; border-radius: 6px; font-size: 16px; box-shadow: 0 4px 6px rgba(40,167,69,0.3);}
-    .btn-start:hover { background: #218838; }
+    .btn-start { background: #28a745; color: white; border: none; cursor: pointer; font-weight: bold; flex: 2; padding: 15px; border-radius: 6px; font-size: 16px;}
     .btn-stop { background: #ffc107; color: black; border: none; cursor: pointer; font-weight: bold; flex: 1; padding: 15px; border-radius: 6px; font-size: 14px;}
-    .btn-stop:hover { background: #e0a800; }
     .btn-reset { background: #dc3545; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; padding: 15px; border-radius: 6px; font-size: 14px;}
-    .btn-reset:hover { background: #c82333; }
     .btn-refresh { background: #17a2b8; color: white; border: none; cursor: pointer; padding: 10px; border-radius: 6px; font-weight: bold; flex: 1; }
     .scroll-hint { font-size: 11px; color: #17a2b8; margin-top: 5px; font-style: italic; }
   </style>
@@ -46,29 +60,33 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
-      <div class="preview-box" style="border: 3px solid #f39c12;" id="box-standby">
-          <div class="badge-sb">STANDBY (EDIT)</div>
-          <img id="sb-logo" class="logo-preview" style="display:none;">
-          <div id="sb-text-container" style="display: flex; flex-direction: column; align-items: center;">
-              <div id="sb-text" style="font-size: 20px;">MATADOR TV</div>
-              <div id="sb-subtext" style="font-size: 10px; margin-top: 5px; color: #ffeb3b;"></div>
+      <!-- STANDBY BOX -->
+      <div class="preview-box" style="border-color: #f39c12;" id="box-standby">
+          <div class="badge badge-sb">STANDBY (EDIT)</div>
+          <div class="virtual-screen" id="vs-sb">
+              <img id="sb-logo" class="vs-logo" src="">
+              <div id="sb-content-wrapper" class="vs-content-wrapper">
+                  <div id="sb-text" class="vs-text">MATADOR TV</div>
+                  <div id="sb-subtext" class="vs-subtext"></div>
+              </div>
+              <canvas id="sb-pdf" class="vs-pdf-canvas"></canvas>
           </div>
-          <canvas id="sb-pdf" class="preview-pdf"></canvas>
-          <div id="sb-prompter-box" class="preview-prompter"><div id="sb-prompter-text" class="preview-prompter-text"></div></div>
       </div>
 
-      <div class="preview-box" style="border: 3px solid #dc3545;" id="box-live" tabindex="0">
-          <div class="badge-lv">LIVE TV (ON AIR)</div>
-          <img id="lv-logo" class="logo-preview" style="display:none;">
-          <div id="lv-text-container" style="display: flex; flex-direction: column; align-items: center;">
-              <div id="lv-text" style="font-size: 20px;">MATADOR TV</div>
-              <div id="lv-subtext" style="font-size: 10px; margin-top: 5px; color: #ffeb3b;"></div>
+      <!-- LIVE BOX -->
+      <div class="preview-box" style="border-color: #dc3545;" id="box-live" tabindex="0">
+          <div class="badge badge-lv">LIVE TV (ON AIR)</div>
+          <div class="virtual-screen" id="vs-lv">
+              <img id="lv-logo" class="vs-logo" src="">
+              <div id="lv-content-wrapper" class="vs-content-wrapper">
+                  <div id="lv-text" class="vs-text">MATADOR TV</div>
+                  <div id="lv-subtext" class="vs-subtext"></div>
+              </div>
+              <canvas id="lv-pdf" class="vs-pdf-canvas"></canvas>
           </div>
-          <canvas id="lv-pdf" class="preview-pdf"></canvas>
-          <div id="lv-prompter-box" class="preview-prompter"><div id="lv-prompter-text" class="preview-prompter-text"></div></div>
       </div>
   </div>
-  <p class="scroll-hint" id="prompter-hint" style="display:none; text-align:right;">* Arahkan kursor ke Box Merah dan putar Roda Mouse (Scroll) untuk manual prompter.</p>
+  <p class="scroll-hint" id="prompter-hint" style="display:none; text-align:right;">* Arahkan kursor ke Box Merah dan Scroll Roda Mouse / Panah Keyboard untuk mengatur posisi teks.</p>
 
   <div class="control-group">
       <label>Mode Setup:</label>
@@ -112,11 +130,9 @@
           <input type="file" id="prompter-file" accept=".docx, .txt" style="background:white; flex: 2;" onclick="this.value=null;">
           <button class="btn-refresh" onclick="forceReloadPrompterFile()">🔄 Refresh Naskah</button>
       </div>
-      <p style="font-size:11px; margin-top:0;">*Edit file Word di komputer Anda, di-Save, lalu klik <strong>Refresh Naskah</strong> agar teks otomatis terupdate tanpa menghentikan teleprompter.</p>
-      
       <label>2. Kecepatan Gulir: <span id="speed-label">3</span></label>
       <input type="range" id="prompter-speed" min="1" max="15" value="3" style="margin-bottom:10px;" oninput="updateStandby()">
-      <textarea id="prompter-text" rows="5" placeholder="Teks bisa diketik manual/dicopas disini..." oninput="updateStandby()"></textarea>
+      <textarea id="prompter-text" rows="5" placeholder="Ketik/Paste Revisi Teks Disini..." oninput="updateStandby()"></textarea>
   </div>
 
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd; padding: 15px; border-radius: 8px;">
@@ -141,6 +157,11 @@
       <input type="range" id="font-size" min="5" max="50" value="25" disabled oninput="updateStandby()">
   </div>
 
+  <div class="control-group">
+      <label>Logo Gambar (Opsional):</label>
+      <input type="file" id="logo-file" accept="image/*" style="background: white; padding: 8px;" onclick="this.value=null;">
+  </div>
+
   <div class="action-buttons">
       <button class="btn-start" onclick="start()">▶ TAKE (TAYANGKAN KE TV)</button>
       <button class="btn-stop" onclick="stop()">⏸ PAUSE TIMER/PROMPTER</button>
@@ -153,6 +174,18 @@
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
+  // --- AUTO SCALE VIRTUAL SCREEN PREVIEW ---
+  function resizePreviews() {
+      const boxes = document.querySelectorAll('.preview-box');
+      boxes.forEach(box => {
+          const vs = box.querySelector('.virtual-screen');
+          const scale = box.clientWidth / 1920;
+          vs.style.transform = `scale(${scale})`;
+      });
+  }
+  window.addEventListener('resize', resizePreviews);
+  setTimeout(resizePreviews, 100);
+
   let timerInterval = null;
   let liveTotalSeconds = 0;
   let logoBase64 = "";
@@ -162,7 +195,8 @@
   let currentPdfFilePath = "";
   let fileRefreshId = 0; 
   
-  let livePreviewPrompterY = 180;
+  // MESIN KOORDINAT PROMPTER MASTER
+  let livePrompterY = 1080;
   let livePreviewAnimId;
 
   let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0 };
@@ -177,7 +211,6 @@
       document.getElementById('text-inputs').style.display = (mode === 'text') ? 'block' : 'none';
       document.getElementById('prompter-inputs').style.display = (mode === 'prompter') ? 'block' : 'none';
       document.getElementById('presentation-inputs').style.display = (mode === 'presentation') ? 'block' : 'none';
-      
       document.getElementById('font-size').disabled = isAuto;
       document.getElementById('font-size-label').innerText = isAuto ? "Auto" : fontSize;
 
@@ -207,43 +240,92 @@
       renderBox('lv', lvState);
       ipcRenderer.send('update-display', lvState); 
       document.getElementById('prompter-hint').style.display = lvState.isPrompter ? 'block' : 'none';
+      
+      // Jika mode prompter, paksa update posisi scroll saat UI diperbarui
+      if(lvState.isPrompter) {
+          document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+          ipcRenderer.send('sync-scroll-frame', livePrompterY);
+      }
   }
 
   async function renderBox(prefix, state) {
-      document.getElementById(prefix + '-text-container').style.display = 'none';
-      document.getElementById(prefix + '-pdf').style.display = 'none';
-      document.getElementById(prefix + '-prompter-box').style.display = 'none';
-      
+      const wrapper = document.getElementById(prefix + '-content-wrapper');
+      const textEl = document.getElementById(prefix + '-text');
+      const subTextEl = document.getElementById(prefix + '-subtext');
+      const pdfCanvas = document.getElementById(prefix + '-pdf');
+      const logoEl = document.getElementById(prefix + '-logo');
+
       if (state.isPresentation) {
-          document.getElementById(prefix + '-pdf').style.display = 'block';
+          wrapper.style.display = 'none'; pdfCanvas.style.display = 'block';
           if (state.presentationPath && loadedPdfCache[state.presentationPath]) {
               const doc = loadedPdfCache[state.presentationPath];
               let slideNum = state.currentSlide > doc.numPages ? doc.numPages : state.currentSlide;
               const page = await doc.getPage(slideNum);
-              const canvas = document.getElementById(prefix + '-pdf');
-              const ctx = canvas.getContext('2d');
+              const ctx = pdfCanvas.getContext('2d');
               const viewport = page.getViewport({ scale: 1 });
-              const scale = Math.min(canvas.parentElement.clientWidth / viewport.width, 180 / viewport.height);
+              const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
               const scaledViewport = page.getViewport({ scale: scale });
-              canvas.height = scaledViewport.height; canvas.width = scaledViewport.width;
+              pdfCanvas.height = scaledViewport.height; pdfCanvas.width = scaledViewport.width;
+              pdfCanvas.style.left = ((1920 - scaledViewport.width)/2) + 'px';
+              pdfCanvas.style.top = ((1080 - scaledViewport.height)/2) + 'px';
               await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
           }
-      } else if (state.isPrompter) {
-          document.getElementById(prefix + '-prompter-box').style.display = 'block';
-          document.getElementById(prefix + '-prompter-text').innerText = state.text;
       } else {
-          document.getElementById(prefix + '-text-container').style.display = 'flex';
-          document.getElementById(prefix + '-text').innerText = state.text;
-          document.getElementById(prefix + '-subtext').innerText = state.subText;
+          pdfCanvas.style.display = 'none'; wrapper.style.display = 'flex';
+          textEl.innerText = state.text; subTextEl.innerText = state.subText;
+          subTextEl.style.display = state.subText ? 'block' : 'none';
+
+          if (state.isPrompter) {
+              wrapper.style.maxHeight = 'none'; wrapper.style.height = 'auto'; wrapper.style.position = 'absolute';
+              wrapper.style.top = '0'; wrapper.style.left = '96px'; wrapper.style.width = '1728px';
+              wrapper.style.textAlign = 'left'; wrapper.style.alignItems = 'flex-start'; wrapper.style.padding = '50px 0';
+              wrapper.style.fontSize = (state.fontSize * 19.2) + 'px';
+              textEl.style.textTransform = 'none'; subTextEl.style.display = 'none';
+          } else {
+              wrapper.style.position = 'relative'; wrapper.style.transform = 'none';
+              wrapper.style.top = 'auto'; wrapper.style.left = 'auto'; wrapper.style.width = '1920px';
+              wrapper.style.textAlign = 'center'; wrapper.style.alignItems = 'center'; wrapper.style.padding = '96px';
+              textEl.style.textTransform = 'uppercase';
+
+              if (state.isAuto) {
+                  let currentSize = 35;
+                  wrapper.style.fontSize = (currentSize * 19.2) + 'px';
+                  // Trick memanipulasi DOM untuk menghitung scrollHeight seakan di layar 1080p
+                  setTimeout(() => {
+                      while ((textEl.scrollHeight > 1080 * 0.85 || textEl.scrollWidth > 1920 * 0.85) && currentSize > 2) {
+                          currentSize -= 0.5; wrapper.style.fontSize = (currentSize * 19.2) + 'px';
+                      }
+                  }, 10);
+              } else { wrapper.style.fontSize = (state.fontSize * 19.2) + 'px'; }
+          }
       }
-      if (state.isBlinking) document.getElementById(prefix + '-text').classList.add('blink-red');
-      else document.getElementById(prefix + '-text').classList.remove('blink-red');
+      
+      logoEl.src = state.logoBase64; logoEl.style.display = state.logoBase64 ? 'block' : 'none';
+      if (state.isBlinking) textEl.classList.add('blink-red'); else textEl.classList.remove('blink-red');
   }
 
   function formatTime(sec) {
       let m = Math.floor(sec / 60).toString().padStart(2, '0');
       let s = (sec % 60).toString().padStart(2, '0');
       return `${m}:${s}`;
+  }
+
+  // --- MESIN SCROLL TUNGGAL ---
+  function runPrompterLoop() {
+      if (!lvState.isPlayingPrompter) return;
+      livePrompterY -= (lvState.prompterSpeed * 1.5); 
+      
+      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+      ipcRenderer.send('sync-scroll-frame', livePrompterY);
+      
+      livePreviewAnimId = requestAnimationFrame(runPrompterLoop);
+  }
+
+  function handleManualScroll(deltaY) {
+      if(lvState.mode !== 'prompter') return;
+      livePrompterY -= (deltaY * 2.0); // Kecepatan scroll manual
+      document.getElementById('lv-content-wrapper').style.transform = `translateY(${livePrompterY}px)`;
+      ipcRenderer.send('sync-scroll-frame', livePrompterY);
   }
 
   function start() {
@@ -253,9 +335,7 @@
       if (lvState.mode === 'countdown') {
           if (!(oldMode === 'countdown' && sbState.mode === 'countdown' && timerInterval !== null)) {
               clearInterval(timerInterval);
-              let m = parseInt(document.getElementById('minutes').value) || 0;
-              let s = parseInt(document.getElementById('seconds').value) || 0;
-              liveTotalSeconds = m * 60 + s;
+              liveTotalSeconds = (parseInt(document.getElementById('minutes').value) || 0) * 60 + (parseInt(document.getElementById('seconds').value) || 0);
               timerInterval = setInterval(() => {
                   liveTotalSeconds--;
                   if (liveTotalSeconds <= 0) {
@@ -277,9 +357,11 @@
       } else if (lvState.mode === 'prompter') {
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
-          if (oldMode !== 'prompter') livePreviewPrompterY = 180;
+          
+          if (oldMode !== 'prompter') livePrompterY = 1080; // Posisi dari bawah 1920x1080
+          
           updateLive();
-          if(!livePreviewAnimId) scrollLivePreviewPrompter();
+          if(!livePreviewAnimId) runPrompterLoop();
           
       } else {
           clearInterval(timerInterval); timerInterval = null; updateLive();
@@ -288,7 +370,10 @@
 
   function stop() {
       if (lvState.mode === 'countdown' || lvState.mode === 'stopwatch') { clearInterval(timerInterval); timerInterval = null; } 
-      else if (lvState.mode === 'prompter') { lvState.isPlayingPrompter = false; cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null; updateLive(); }
+      else if (lvState.mode === 'prompter') { 
+          lvState.isPlayingPrompter = false; 
+          cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null; 
+      }
   }
 
   function reset() {
@@ -310,33 +395,11 @@
   });
 
   const boxLive = document.getElementById('box-live');
-  boxLive.addEventListener('wheel', (e) => {
-      if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }
-  });
+  boxLive.addEventListener('wheel', (e) => { if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }});
 
-  function handleManualScroll(deltaY) {
-      livePreviewPrompterY -= (deltaY * 0.2); 
-      document.getElementById('lv-prompter-text').style.transform = `translateY(${livePreviewPrompterY}px)`;
-      ipcRenderer.send('scroll-prompter-live', { deltaY: deltaY });
-  }
+  function nextSlide() { if(lvState.mode === 'presentation' && lvState.presentationPath) { lvState.currentSlide++; updateLive(); } if(sbState.mode === 'presentation' && sbState.presentationPath) { sbState.currentSlide++; updateStandby(); } }
+  function prevSlide() { if(lvState.mode === 'presentation' && lvState.presentationPath && lvState.currentSlide > 1) { lvState.currentSlide--; updateLive(); } if(sbState.mode === 'presentation' && sbState.presentationPath && sbState.currentSlide > 1) { sbState.currentSlide--; updateStandby(); } }
 
-  function nextSlide() {
-      if(lvState.mode === 'presentation' && lvState.presentationPath) { lvState.currentSlide++; updateLive(); }
-      if(sbState.mode === 'presentation' && sbState.presentationPath) { sbState.currentSlide++; updateStandby(); }
-  }
-  function prevSlide() {
-      if(lvState.mode === 'presentation' && lvState.presentationPath && lvState.currentSlide > 1) { lvState.currentSlide--; updateLive(); }
-      if(sbState.mode === 'presentation' && sbState.presentationPath && sbState.currentSlide > 1) { sbState.currentSlide--; updateStandby(); }
-  }
-
-  function scrollLivePreviewPrompter() {
-      if (!lvState.isPlayingPrompter) { livePreviewAnimId = null; return; }
-      livePreviewPrompterY -= (lvState.prompterSpeed * 0.15); 
-      document.getElementById('lv-prompter-text').style.transform = `translateY(${livePreviewPrompterY}px)`;
-      livePreviewAnimId = requestAnimationFrame(scrollLivePreviewPrompter);
-  }
-
-  // --- REVISI BACA FILE SECARA PAKSA DARI HARDDISK (TanPA CACHE) ---
   function forceReloadPrompterFile() {
       if(!currentPrompterFilePath) return alert("Pilih file Word/Txt terlebih dahulu.");
       try {
@@ -353,8 +416,7 @@
 
   document.getElementById('prompter-file').addEventListener('change', function(e) {
       if(!e.target.files[0]) return;
-      currentPrompterFilePath = e.target.files[0].path;
-      forceReloadPrompterFile();
+      currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile();
   });
 
   async function forceReloadPdfFile() {
@@ -368,13 +430,22 @@
   }
 
   document.getElementById('presentation-file').addEventListener('change', function(e) {
-      if(!e.target.files[0]) return;
-      currentPdfFilePath = e.target.files[0].path;
-      sbState.currentSlide = 1;
-      forceReloadPdfFile();
+      if(!e.target.files[0]) return; currentPdfFilePath = e.target.files[0].path;
+      sbState.currentSlide = 1; forceReloadPdfFile();
   });
 
-  // LOGIKA TEMPLATE LOKAL KITA PERTAHANKAN
+  document.getElementById('logo-file').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if(file) {
+          const fileBuffer = fs.readFileSync(file.path);
+          const ext = file.name.split('.').pop().toLowerCase();
+          let mime = 'image/png';
+          if(ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';
+          else if(ext === 'svg') mime = 'image/svg+xml';
+          logoBase64 = `data:${mime};base64,${fileBuffer.toString('base64')}`; updateStandby();
+      } else { logoBase64 = ""; updateStandby(); }
+  });
+
   let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
   function renderCdTemplates() { document.getElementById('cd-template-select').innerHTML = '<option value="">-- Pilih Preset --</option>' + cdTemplates.map((t, i) => `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`).join(''); }
   function saveCdTemplate() { cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" }); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); }
