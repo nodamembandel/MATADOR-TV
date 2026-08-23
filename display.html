@@ -14,9 +14,16 @@
         }
         #content-wrapper {
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            width: 90vw; text-align: center; z-index: 10;
+            /* Margin aman kiri-kanan diset 90% dari lebar TV */
+            width: 90vw; 
+            text-align: center; z-index: 10;
         }
-        #tv-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; line-height: 1.1; }
+        #tv-text { 
+            font-weight: bold; text-transform: uppercase; 
+            /* Perbaikan Penting: Memaksa teks patah ke bawah jika mentok margin */
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
+            line-height: 1.2; width: 100%;
+        }
         #tv-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 20px; white-space: pre-wrap; word-wrap: break-word; }
         .blink-red { color: #ff3333; animation: blink 1s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
@@ -80,8 +87,6 @@
         
         // Menerima perintah Scroll Manual
         ipcRenderer.on('sync-scroll', (event, data) => {
-            // Sesuaikan nilai currentY dengan delta dari operator
-            // deltaY positif (scroll bawah) berarti teks naik (Y berkurang)
             currentY -= data.deltaY;
             document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
         });
@@ -122,13 +127,20 @@
 
                 if (data.isPrompter) {
                     currentSpeed = data.prompterSpeed;
+                    
+                    // REVISI: Mengatur tata letak khusus Prompter agar rapi dan tidak keluar batas
                     contentWrapper.style.maxHeight = 'none';
                     contentWrapper.style.position = 'absolute';
                     contentWrapper.style.top = '0';
                     contentWrapper.style.textAlign = 'left';
                     contentWrapper.style.alignItems = 'flex-start';
-                    contentWrapper.style.padding = '50px';
+                    contentWrapper.style.width = '85vw'; // Margin aman ekstra untuk prompter
+                    contentWrapper.style.padding = '0';
+                    contentWrapper.style.left = '7.5vw'; // Pusatkan kotak teks prompter
+                    
+                    // Eksekusi ukuran huruf dari slider operator
                     contentWrapper.style.fontSize = data.fontSize + 'vw';
+                    
                     tvText.style.textTransform = 'none';
                     tvSubtext.style.display = 'none';
                     
@@ -154,6 +166,8 @@
                     contentWrapper.style.position = 'relative';
                     contentWrapper.style.transform = 'none';
                     contentWrapper.style.top = 'auto';
+                    contentWrapper.style.left = 'auto';
+                    contentWrapper.style.width = '90vw';
                     contentWrapper.style.textAlign = 'center';
                     contentWrapper.style.alignItems = 'center';
                     contentWrapper.style.padding = '0';
