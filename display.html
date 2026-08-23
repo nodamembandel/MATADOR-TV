@@ -11,74 +11,69 @@
             font-family: 'Arial', sans-serif;
             display: flex; justify-content: center; align-items: center;
             overflow: hidden; cursor: none;
-            box-sizing: border-box;
         }
         
-        /* WADAH UTAMA - Mengunci margin dari segala arah */
+        /* Kanvas Utama 1920x1080 */
+        #master-scale {
+            width: 1920px; height: 1080px; position: relative;
+            transform-origin: center center; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+
         #content-wrapper {
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            width: 100vw; height: 100vh;
-            padding: 5vw; /* Memberikan jarak aman di semua sisi TV */
-            box-sizing: border-box;
-            text-align: center; z-index: 10;
+            width: 1920px; height: 1080px; box-sizing: border-box; text-align: center; z-index: 10;
         }
-        
-        /* TEKS UTAMA - Dipaksa patah kata jika kepanjangan */
+
         #tv-text { 
-            font-weight: bold; text-transform: uppercase; 
-            width: 100%; max-width: 100%; box-sizing: border-box;
-            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word;
+            font-weight: bold; text-transform: uppercase; width: 100%; box-sizing: border-box;
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
             line-height: 1.2;
         }
-        
-        /* SUBTEKS BAWAH */
         #tv-subtext { 
-            font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 20px; 
-            width: 100%; max-width: 100%; box-sizing: border-box;
-            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word;
+            font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; 
+            width: 100%; box-sizing: border-box;
+            white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
         }
         
         .blink-red { color: #ff3333; animation: blink 1s infinite; }
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-        #tv-logo { position: absolute; top: 40px; right: 50px; height: 80px; display: none; z-index: 999; }
+        
+        #tv-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
         
         #pdf-canvas {
             display: none; position: absolute; top: 0; left: 0;
-            width: 100vw; height: 100vh; object-fit: contain; z-index: 5; background: black;
+            width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black;
         }
     </style>
 </head>
 <body>
-    <img id="tv-logo" src="" alt="Logo">
-    
-    <div id="content-wrapper">
-        <div id="tv-text">MATADOR TV</div>
-        <div id="tv-subtext"></div>
+    <div id="master-scale">
+        <img id="tv-logo" src="" alt="Logo">
+        <div id="content-wrapper">
+            <div id="tv-text">MATADOR TV</div>
+            <div id="tv-subtext"></div>
+        </div>
+        <canvas id="pdf-canvas"></canvas>
     </div>
-
-    <canvas id="pdf-canvas"></canvas>
     
     <script>
         const { ipcRenderer } = require('electron');
         const fs = require('fs');
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-        let animationFrameId;
-        let currentY = window.innerHeight;
-        let isCurrentlyPlaying = false;
-        let currentSpeed = 3;
-        
+        // Auto Scale 1920x1080 ke ukuran monitor berapapun
+        function resizeScreen() {
+            const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+            document.getElementById('master-scale').style.transform = `scale(${scale})`;
+        }
+        window.addEventListener('resize', resizeScreen);
+        resizeScreen();
+
         let loadedPdfDoc = null;
         let currentPdfPath = "";
         let currentPdfRefreshId = 0; 
         let wasPrompter = false; 
-
-        function scrollPrompter() {
-            if (!isCurrentlyPlaying) return;
-            currentY -= (currentSpeed * 0.5);
-            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
-            animationFrameId = requestAnimationFrame(scrollPrompter);
-        }
 
         async function renderSlide(pageNum) {
             if(!loadedPdfDoc) return;
@@ -88,16 +83,21 @@
             const canvas = document.getElementById('pdf-canvas');
             const ctx = canvas.getContext('2d');
             const viewport = page.getViewport({ scale: 1 });
-            const scale = Math.min(window.innerWidth / viewport.width, window.innerHeight / viewport.height);
+            const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
             const scaledViewport = page.getViewport({ scale: scale });
             canvas.height = scaledViewport.height;
             canvas.width = scaledViewport.width;
+            
+            // Posisikan canvas di tengah 1920x1080
+            canvas.style.left = ((1920 - scaledViewport.width) / 2) + 'px';
+            canvas.style.top = ((1080 - scaledViewport.height) / 2) + 'px';
+
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
-        ipcRenderer.on('sync-scroll', (event, data) => {
-            currentY -= data.deltaY;
-            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
+        // Terima sinkronisasi Y langsung dari operator tanpa delay animasi lokal
+        ipcRenderer.on('sync-scroll-frame', (event, yPos) => {
+            document.getElementById('content-wrapper').style.transform = `translateY(${yPos}px)`;
         });
 
         ipcRenderer.on('sync-display', async (event, data) => {
@@ -130,58 +130,47 @@
                 contentWrapper.style.display = 'flex';
 
                 if (data.isPrompter) {
-                    currentSpeed = data.prompterSpeed;
-                    
-                    // PENGATURAN KETAT UNTUK PROMPTER
                     contentWrapper.style.maxHeight = 'none';
                     contentWrapper.style.height = 'auto';
                     contentWrapper.style.position = 'absolute';
                     contentWrapper.style.top = '0';
-                    contentWrapper.style.left = '0';
+                    contentWrapper.style.left = '96px'; // Margin aman
+                    contentWrapper.style.width = '1728px'; // 90% dari 1920
                     contentWrapper.style.textAlign = 'left';
                     contentWrapper.style.alignItems = 'flex-start';
-                    contentWrapper.style.padding = '5vw 10vw'; // Padding ekstra untuk margin bernapas
-                    contentWrapper.style.fontSize = data.fontSize + 'vw';
+                    contentWrapper.style.padding = '50px 0'; 
+                    contentWrapper.style.fontSize = (data.fontSize * 19.2) + 'px'; // Konversi ke Pixel
                     
                     tvText.style.textTransform = 'none';
                     tvSubtext.style.display = 'none';
                     
                     if (!wasPrompter) {
-                        currentY = window.innerHeight;
-                        contentWrapper.style.transform = `translateY(${currentY}px)`;
+                        contentWrapper.style.transform = `translateY(1080px)`;
                     }
                     wasPrompter = true;
-
-                    if (data.isPlayingPrompter && !isCurrentlyPlaying) {
-                        isCurrentlyPlaying = true; scrollPrompter();
-                    } else if (!data.isPlayingPrompter && isCurrentlyPlaying) {
-                        isCurrentlyPlaying = false; cancelAnimationFrame(animationFrameId);
-                    }
                 } 
                 else {
                     wasPrompter = false; 
-                    isCurrentlyPlaying = false;
-                    cancelAnimationFrame(animationFrameId);
-                    
                     contentWrapper.style.position = 'relative';
                     contentWrapper.style.transform = 'none';
                     contentWrapper.style.top = 'auto';
                     contentWrapper.style.left = 'auto';
                     contentWrapper.style.textAlign = 'center';
                     contentWrapper.style.alignItems = 'center';
-                    contentWrapper.style.padding = '5vw';
+                    contentWrapper.style.width = '1920px';
+                    contentWrapper.style.padding = '96px'; // Jarak aman
                     tvText.style.textTransform = 'uppercase';
 
                     if (data.isAuto) {
-                        contentWrapper.style.fontSize = '35vw'; 
-                        let currentSize = 35;
-                        // Limit loop agar font mengecil jika teks melebihi 85% layar
-                        while ((tvText.scrollHeight > window.innerHeight * 0.85 || tvText.scrollWidth > window.innerWidth * 0.85) && currentSize > 2) {
+                        let currentSize = 35; // Setara 35vw
+                        contentWrapper.style.fontSize = (currentSize * 19.2) + 'px';
+                        // Auto resize menggunakan ukuran piksel asli
+                        while ((tvText.scrollHeight > 1080 * 0.85 || tvText.scrollWidth > 1920 * 0.85) && currentSize > 2) {
                             currentSize -= 0.5;
-                            contentWrapper.style.fontSize = currentSize + 'vw';
+                            contentWrapper.style.fontSize = (currentSize * 19.2) + 'px';
                         }
                     } else {
-                        contentWrapper.style.fontSize = data.fontSize + 'vw';
+                        contentWrapper.style.fontSize = (data.fontSize * 19.2) + 'px';
                     }
                 }
             }
