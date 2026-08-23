@@ -6,62 +6,38 @@ let displayWindow;
 
 function createWindows() {
   controlWindow = new BrowserWindow({
-    width: 900,
+    width: 1000,
     height: 800,
-    webPreferences: { 
-        nodeIntegration: true, 
-        contextIsolation: false,
-        backgroundThrottling: false
-    }
+    webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false }
   });
   controlWindow.loadFile('control.html');
 
   let displays = screen.getAllDisplays();
-  let externalDisplay = displays.find((display) => {
-    return display.bounds.x !== 0 || display.bounds.y !== 0;
-  });
+  let externalDisplay = displays.find((display) => display.bounds.x !== 0 || display.bounds.y !== 0);
 
   if (externalDisplay) {
     displayWindow = new BrowserWindow({
-      x: externalDisplay.bounds.x,
-      y: externalDisplay.bounds.y,
-      fullscreen: true,
-      webPreferences: { 
-          nodeIntegration: true, 
-          contextIsolation: false,
-          backgroundThrottling: false
-      }
+      x: externalDisplay.bounds.x, y: externalDisplay.bounds.y, fullscreen: true,
+      webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false }
     });
   } else {
     displayWindow = new BrowserWindow({
-      width: 800,
-      height: 600,
-      webPreferences: { 
-          nodeIntegration: true, 
-          contextIsolation: false,
-          backgroundThrottling: false
-      }
+      width: 1280, height: 720,
+      webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false }
     });
   }
   
   displayWindow.loadFile('display.html');
-
-  controlWindow.on('closed', () => {
-    app.quit();
-  });
+  controlWindow.on('closed', () => app.quit());
 }
 
 app.whenReady().then(createWindows);
 
 ipcMain.on('update-display', (event, data) => {
-  if (displayWindow) {
-    displayWindow.webContents.send('sync-display', data);
-  }
+  if (displayWindow) displayWindow.webContents.send('sync-display', data);
 });
 
-// Jalur khusus untuk mengatur posisi scroll Teleprompter
-ipcMain.on('scroll-prompter-live', (event, data) => {
-  if (displayWindow) {
-    displayWindow.webContents.send('sync-scroll', data);
-  }
+// Jalur komunikasi super cepat khusus animasi scroll
+ipcMain.on('sync-scroll-frame', (event, yPos) => {
+  if (displayWindow) displayWindow.webContents.send('sync-scroll-frame', yPos);
 });
