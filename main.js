@@ -36,7 +36,11 @@ ipcMain.on('update-display', (event, data) => {
   if (displayWindow) displayWindow.webContents.send('sync-display', data);
 });
 
-// Jalur Absolut Cepat untuk Scroll Teleprompter Tanpa Delay
 ipcMain.on('sync-scroll-absolute', (event, yPos) => {
   if (displayWindow) displayWindow.webContents.send('sync-scroll-absolute', yPos);
+});
+
+// Fitur Baru: Jalur Komunikasi untuk Kilatan TV (Flash Screen)
+ipcMain.on('flash-screen', () => {
+  if (displayWindow) displayWindow.webContents.send('trigger-flash');
 });
