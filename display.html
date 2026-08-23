@@ -14,13 +14,10 @@
         }
         #content-wrapper {
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            /* Margin aman kiri-kanan diset 90% dari lebar TV */
-            width: 90vw; 
-            text-align: center; z-index: 10;
+            width: 90vw; text-align: center; z-index: 10;
         }
         #tv-text { 
             font-weight: bold; text-transform: uppercase; 
-            /* Perbaikan Penting: Memaksa teks patah ke bawah jika mentok margin */
             white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word;
             line-height: 1.2; width: 100%;
         }
@@ -57,6 +54,7 @@
         
         let loadedPdfDoc = null;
         let currentPdfPath = "";
+        let currentPdfRefreshId = 0; // PENANDA REFRESH PDF
         let wasPrompter = false; 
 
         function scrollPrompter() {
@@ -85,7 +83,6 @@
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
-        // Menerima perintah Scroll Manual
         ipcRenderer.on('sync-scroll', (event, data) => {
             currentY -= data.deltaY;
             document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
@@ -111,8 +108,10 @@
                 contentWrapper.style.display = 'none'; 
                 pdfCanvas.style.display = 'block';     
                 
-                if (data.presentationPath && data.presentationPath !== currentPdfPath) {
+                // CEK JIKA PATH BERBEDA ATAU ADA PERINTAH REFRESH DARI OPERATOR
+                if (data.presentationPath && (data.presentationPath !== currentPdfPath || data.fileRefreshId !== currentPdfRefreshId)) {
                     currentPdfPath = data.presentationPath;
+                    currentPdfRefreshId = data.fileRefreshId;
                     try {
                         const fileBuffer = fs.readFileSync(data.presentationPath);
                         const uint8Array = new Uint8Array(fileBuffer);
@@ -128,17 +127,14 @@
                 if (data.isPrompter) {
                     currentSpeed = data.prompterSpeed;
                     
-                    // REVISI: Mengatur tata letak khusus Prompter agar rapi dan tidak keluar batas
                     contentWrapper.style.maxHeight = 'none';
                     contentWrapper.style.position = 'absolute';
                     contentWrapper.style.top = '0';
                     contentWrapper.style.textAlign = 'left';
                     contentWrapper.style.alignItems = 'flex-start';
-                    contentWrapper.style.width = '85vw'; // Margin aman ekstra untuk prompter
+                    contentWrapper.style.width = '85vw'; 
                     contentWrapper.style.padding = '0';
-                    contentWrapper.style.left = '7.5vw'; // Pusatkan kotak teks prompter
-                    
-                    // Eksekusi ukuran huruf dari slider operator
+                    contentWrapper.style.left = '7.5vw'; 
                     contentWrapper.style.fontSize = data.fontSize + 'vw';
                     
                     tvText.style.textTransform = 'none';
