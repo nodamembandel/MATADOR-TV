@@ -6,8 +6,7 @@ let displayWindow;
 
 function createWindows() {
   controlWindow = new BrowserWindow({
-    width: 1000,
-    height: 800,
+    width: 1000, height: 800,
     webPreferences: { nodeIntegration: true, contextIsolation: false, backgroundThrottling: false }
   });
   controlWindow.loadFile('control.html');
@@ -37,7 +36,7 @@ ipcMain.on('update-display', (event, data) => {
   if (displayWindow) displayWindow.webContents.send('sync-display', data);
 });
 
-// Jalur komunikasi super cepat khusus animasi scroll
-ipcMain.on('sync-scroll-frame', (event, yPos) => {
-  if (displayWindow) displayWindow.webContents.send('sync-scroll-frame', yPos);
+// Jalur Absolut Cepat untuk Scroll Teleprompter Tanpa Delay
+ipcMain.on('sync-scroll-absolute', (event, yPos) => {
+  if (displayWindow) displayWindow.webContents.send('sync-scroll-absolute', yPos);
 });
