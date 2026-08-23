@@ -41,6 +41,9 @@
     .btn-stop:hover { background: #e0a800; }
     .btn-reset { background: #dc3545; color: white; border: none; cursor: pointer; font-weight: bold; flex: 1; padding: 15px; border-radius: 6px; font-size: 14px;}
     .btn-reset:hover { background: #c82333; }
+    
+    /* Highlight untuk Scroll Manual */
+    .scroll-hint { font-size: 11px; color: #17a2b8; margin-top: 5px; font-style: italic; }
   </style>
 </head>
 <body>
@@ -48,7 +51,7 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
-      <div class="preview-box" style="border: 3px solid #f39c12;">
+      <div class="preview-box" style="border: 3px solid #f39c12;" id="box-standby">
           <div class="badge-sb">STANDBY (EDIT)</div>
           <img id="sb-logo" class="logo-preview" style="display:none;">
           <div id="sb-text-container" style="display: flex; flex-direction: column; align-items: center;">
@@ -59,7 +62,8 @@
           <div id="sb-prompter-box" class="preview-prompter"><div id="sb-prompter-text" class="preview-prompter-text"></div></div>
       </div>
 
-      <div class="preview-box" style="border: 3px solid #dc3545;">
+      <!-- Tambahkan event listener untuk wheel pada Live Box agar bisa manual scroll prompter -->
+      <div class="preview-box" style="border: 3px solid #dc3545;" id="box-live" tabindex="0">
           <div class="badge-lv">LIVE TV (ON AIR)</div>
           <img id="lv-logo" class="logo-preview" style="display:none;">
           <div id="lv-text-container" style="display: flex; flex-direction: column; align-items: center;">
@@ -70,6 +74,7 @@
           <div id="lv-prompter-box" class="preview-prompter"><div id="lv-prompter-text" class="preview-prompter-text"></div></div>
       </div>
   </div>
+  <p class="scroll-hint" id="prompter-hint" style="display:none; text-align:right;">* Arahkan kursor ke Box Merah dan putar Roda Mouse (Scroll) atau gunakan tombol Panah Atas/Bawah untuk menggeser Teleprompter secara manual di TV.</p>
 
   <div class="control-group">
       <label>Mode Setup (Edit Standby):</label>
@@ -217,6 +222,13 @@
   function updateLive() {
       renderBox('lv', lvState);
       ipcRenderer.send('update-display', lvState); 
+      
+      // Tampilkan Hint Scroll Manual jika Prompter Live
+      if (lvState.isPrompter) {
+          document.getElementById('prompter-hint').style.display = 'block';
+      } else {
+          document.getElementById('prompter-hint').style.display = 'none';
+      }
   }
 
   async function renderBox(prefix, state) {
@@ -265,7 +277,7 @@
       let isUpdatingRunningTimer = (lvState.mode === 'countdown' && sbState.mode === 'countdown' && timerInterval !== null);
       let isUpdatingRunningStopwatch = (lvState.mode === 'stopwatch' && sbState.mode === 'stopwatch' && timerInterval !== null);
       
-      let oldMode = lvState.mode; // Deteksi mode sebelumnya
+      let oldMode = lvState.mode;
       
       lvState = Object.assign({}, sbState);
 
@@ -308,8 +320,6 @@
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
           
-          // JIKA BUKAN DARI MODE PROMPTER, BARU POSISI DIRESET KE BAWAH.
-          // JIKA SUDAH DI PROMPTER, POSISI JANGAN DI RESET MESKI TEKS BERUBAH.
           if (oldMode !== 'prompter') {
               livePreviewPrompterY = 180;
           }
@@ -340,12 +350,45 @@
       updateLive();
   }
 
+  // --- KONTROL KLIKER PRESENTASI & SCROLL PROMPTER LIVE ---
   document.addEventListener('keydown', (e) => {
+      // Untuk Presentasi
       if (lvState.mode === 'presentation' || sbState.mode === 'presentation') {
           if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); nextSlide(); } 
           else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
       }
+      
+      // Untuk Manual Scroll Prompter dengan Keyboard (Arrow Up/Down)
+      if (lvState.mode === 'prompter') {
+          if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              handleManualScroll(-50); // Geser ke atas (mundur)
+          } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              handleManualScroll(50); // Geser ke bawah (maju)
+          }
+      }
   });
+
+  // Deteksi Mouse Wheel pada Box Live (Kotak Merah)
+  const boxLive = document.getElementById('box-live');
+  boxLive.addEventListener('wheel', (e) => {
+      if (lvState.mode === 'prompter') {
+          e.preventDefault();
+          // Nilai e.deltaY positif jika scroll ke bawah, negatif jika ke atas
+          handleManualScroll(e.deltaY);
+      }
+  });
+
+  // Fungsi untuk mengirim sinyal manual scroll
+  function handleManualScroll(deltaY) {
+      // Update posisi preview lokal
+      livePreviewPrompterY -= (deltaY * 0.2); // Skala untuk preview kecil
+      document.getElementById('lv-prompter-text').style.transform = `translateY(${livePreviewPrompterY}px)`;
+      
+      // Kirim sinyal scroll ke TV
+      ipcRenderer.send('scroll-prompter-live', { deltaY: deltaY });
+  }
 
   function nextSlide() {
       if(lvState.mode === 'presentation' && lvState.presentationPath) { lvState.currentSlide++; updateLive(); }
