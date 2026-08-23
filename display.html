@@ -50,7 +50,7 @@
         
         let loadedPdfDoc = null;
         let currentPdfPath = "";
-        let wasPrompter = false; // Penanda untuk mencegah reset posisi
+        let wasPrompter = false; 
 
         function scrollPrompter() {
             if (!isCurrentlyPlaying) return;
@@ -78,6 +78,14 @@
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
+        // Menerima perintah Scroll Manual
+        ipcRenderer.on('sync-scroll', (event, data) => {
+            // Sesuaikan nilai currentY dengan delta dari operator
+            // deltaY positif (scroll bawah) berarti teks naik (Y berkurang)
+            currentY -= data.deltaY;
+            document.getElementById('content-wrapper').style.transform = `translateY(${currentY}px)`;
+        });
+
         ipcRenderer.on('sync-display', async (event, data) => {
             const contentWrapper = document.getElementById('content-wrapper');
             const tvText = document.getElementById('tv-text');
@@ -94,7 +102,7 @@
             }
 
             if (data.isPresentation) {
-                wasPrompter = false; // Mematikan status prompter
+                wasPrompter = false; 
                 contentWrapper.style.display = 'none'; 
                 pdfCanvas.style.display = 'block';     
                 
@@ -124,8 +132,6 @@
                     tvText.style.textTransform = 'none';
                     tvSubtext.style.display = 'none';
                     
-                    // JIKA SEBELUMNYA BUKAN PROMPTER, BARU RESET KE BAWAH.
-                    // JIKA SUDAH JALAN (REVISI TEKS), POSISI JANGAN DIUBAH!
                     if (!wasPrompter) {
                         currentY = window.innerHeight;
                         contentWrapper.style.transform = `translateY(${currentY}px)`;
@@ -141,7 +147,7 @@
                     }
                 } 
                 else {
-                    wasPrompter = false; // Matikan status prompter
+                    wasPrompter = false; 
                     isCurrentlyPlaying = false;
                     cancelAnimationFrame(animationFrameId);
                     
