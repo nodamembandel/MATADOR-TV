@@ -12,30 +12,17 @@
     
     .dual-preview-container { display: flex; gap: 15px; margin-bottom: 20px; }
     
-    /* KOTAK PREVIEW 16:9 SEJATI (Miniatur TV) */
-    .preview-box {
-        flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative;
-        overflow: hidden; box-sizing: border-box; border: 3px solid transparent;
-    }
+    .preview-box { flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; border: 3px solid transparent; }
     
-    /* VIRTUAL SCREEN 1920x1080 DI DALAM PREVIEW */
-    .virtual-screen {
-        width: 1920px; height: 1080px; position: absolute; top: 0; left: 0;
-        transform-origin: top left; background: black; color: white; overflow: hidden;
-    }
+    .virtual-screen { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; background: black; color: white; overflow: hidden; }
 
-    /* FORMAT TEXT SAMA PERSIS DENGAN DISPLAY.HTML */
-    .vs-content-wrapper {
-        position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10;
-        display: flex; flex-direction: column; justify-content: center; align-items: center;
-    }
-    .vs-inner-box {
-        width: 1536px; display: flex; flex-direction: column; align-items: center;
-    }
-    .vs-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.2; }
+    .vs-content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .vs-inner-box { box-sizing: border-box; width: 1840px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
+    
+    .vs-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.3; }
     .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
     
-    .vs-logo { position: absolute; top: 60px; right: 70px; height: 120px; display: none; z-index: 999; }
+    .vs-logo { position: absolute; top: 50px; right: 60px; height: 120px; display: none; z-index: 999; }
     .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
 
     .badge { position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:1000; border-bottom-right-radius: 8px;}
@@ -68,7 +55,6 @@
   <h1>Matador TV - Operator Pro</h1>
   
   <div class="dual-preview-container">
-      <!-- STANDBY BOX -->
       <div class="preview-box" style="border-color: #f39c12;" id="box-standby">
           <div class="badge badge-sb">STANDBY (EDIT)</div>
           <div class="virtual-screen" id="vs-sb">
@@ -83,7 +69,6 @@
           </div>
       </div>
 
-      <!-- LIVE BOX -->
       <div class="preview-box" style="border-color: #dc3545;" id="box-live" tabindex="0">
           <div class="badge badge-lv">LIVE TV (ON AIR)</div>
           <div class="virtual-screen" id="vs-lv">
@@ -190,7 +175,6 @@
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-  // --- AUTO SCALE VIRTUAL SCREEN PREVIEW ---
   function resizePreviews() {
       const boxes = document.querySelectorAll('.preview-box');
       boxes.forEach(box => {
@@ -211,21 +195,20 @@
   let currentPdfFilePath = "";
   let fileRefreshId = 0; 
   
-  // Koordinat Y Prompter Absolut
   let livePrompterY = 0;
   let livePreviewAnimId;
 
   let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 0 };
   let lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 0 };
 
+  // OTOMATIS SET DEFAULT FONT SIZE KE 3 SAAT PILIH PROMPTER
   function handleModeChange() {
       const mode = document.getElementById('mode').value;
       if (mode === 'prompter') {
-          // Set default font size prompter ke angka 3 dan matikan auto size
           document.getElementById('auto-size').checked = false;
           document.getElementById('font-size').disabled = false;
           document.getElementById('font-size').value = 3;
-      } else if (mode === 'text' || mode === 'countdown' || mode === 'stopwatch') {
+      } else {
           document.getElementById('auto-size').checked = true;
           document.getElementById('font-size').disabled = true;
       }
@@ -274,7 +257,7 @@
   }
 
   function updateLive() {
-      lvState.livePrompterY = livePrompterY; // Sinkronkan nilai Y ke state
+      lvState.livePrompterY = livePrompterY; 
       renderBox('lv', lvState);
       ipcRenderer.send('update-display', lvState); 
       document.getElementById('prompter-hint').style.display = lvState.isPrompter ? 'block' : 'none';
@@ -309,29 +292,36 @@
           subTextEl.style.display = state.subText ? 'block' : 'none';
 
           if (state.isPrompter) {
-              wrapper.style.transform = (prefix === 'lv') ? `translateY(${livePrompterY}px)` : `translateY(0px)`;
-              innerBox.style.width = '1536px';
+              wrapper.style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
+              innerBox.style.display = 'block';
+              innerBox.style.width = '1840px';
+              innerBox.style.margin = '0 auto';
               innerBox.style.paddingTop = '800px'; 
               innerBox.style.paddingBottom = '1080px';
               textEl.style.textAlign = 'left'; textEl.style.textTransform = 'none';
               subTextEl.style.display = 'none';
-              innerBox.style.fontSize = (state.fontSize * 19.2) + 'px';
+              innerBox.style.fontSize = (state.fontSize * 20) + 'px';
           } else {
               wrapper.style.transform = 'none';
-              innerBox.style.width = '1536px';
-              innerBox.style.paddingTop = '0'; innerBox.style.paddingBottom = '0';
+              innerBox.style.display = 'flex';
+              innerBox.style.flexDirection = 'column';
+              innerBox.style.justifyContent = 'center';
+              innerBox.style.alignItems = 'center';
+              innerBox.style.width = '1840px';
+              innerBox.style.margin = '0';
+              innerBox.style.padding = '0';
               textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase';
               subTextEl.style.textAlign = 'center';
 
               if (state.isAuto) {
-                  let currentSize = 35;
-                  innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                  let currentSize = 45;
+                  innerBox.style.fontSize = (currentSize * 20) + 'px';
                   setTimeout(() => {
-                      while (innerBox.offsetHeight > 864 && currentSize > 2) {
-                          currentSize -= 1; innerBox.style.fontSize = (currentSize * 19.2) + 'px';
+                      while (innerBox.offsetHeight > 900 && currentSize > 2) {
+                          currentSize -= 1; innerBox.style.fontSize = (currentSize * 20) + 'px';
                       }
                   }, 10);
-              } else { innerBox.style.fontSize = (state.fontSize * 19.2) + 'px'; }
+              } else { innerBox.style.fontSize = (state.fontSize * 20) + 'px'; }
           }
       }
       
@@ -382,9 +372,7 @@
       } else if (lvState.mode === 'prompter') {
           clearInterval(timerInterval); timerInterval = null;
           lvState.isPlayingPrompter = true;
-          
-          if (oldMode !== 'prompter') livePrompterY = 0; // Reset ke posisi awal jika baru masuk mode prompter
-          
+          if (oldMode !== 'prompter') livePrompterY = 1080; 
           updateLive();
           if(!livePreviewAnimId) runPrompterLoop();
           
@@ -395,10 +383,7 @@
 
   function stop() {
       if (lvState.mode === 'countdown' || lvState.mode === 'stopwatch') { clearInterval(timerInterval); timerInterval = null; } 
-      else if (lvState.mode === 'prompter') { 
-          lvState.isPlayingPrompter = false; 
-          cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null; 
-      }
+      else if (lvState.mode === 'prompter') { lvState.isPlayingPrompter = false; cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null; }
   }
 
   function reset() {
@@ -421,9 +406,7 @@
   });
 
   const boxLive = document.getElementById('box-live');
-  boxLive.addEventListener('wheel', (e) => {
-      if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }
-  });
+  boxLive.addEventListener('wheel', (e) => { if (lvState.mode === 'prompter') { e.preventDefault(); handleManualScroll(e.deltaY); }});
 
   function handleManualScroll(deltaY) {
       livePrompterY -= (deltaY * 2.0); 
@@ -480,7 +463,6 @@
       } else { logoBase64 = ""; updateStandby(); }
   });
 
-  // Template Managers
   let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
   function renderCdTemplates() { document.getElementById('cd-template-select').innerHTML = '<option value="">-- Pilih Preset --</option>' + cdTemplates.map((t, i) => `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`).join(''); }
   function saveCdTemplate() { cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" }); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); }
