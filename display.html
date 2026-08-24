@@ -30,8 +30,8 @@
         
         #tv-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
         
-        /* PDF CANVAS: Kembali murni, dijamin auto center tanpa terlempar keluar layar! */
-        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: transparent; }
+        /* KANVAS PDF: Fullscreen dengan auto-center murni (object-fit) */
+        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: contain; z-index: 5; transition: filter 0.3s ease; }
 
         #clock-display { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
 
@@ -64,17 +64,20 @@
             </div>
         </div>
         
-        <canvas id="pdf-canvas"></canvas>
-        
         <div id="ticker-bar">
             <div class="ticker-move"><div class="ticker-item" id="ticker-text"></div></div>
         </div>
     </div>
     
+    <!-- PDF Canvas dipindah ke luar master-scale agar murni fullscreen -->
+    <canvas id="pdf-canvas"></canvas>
+    
     <script>
         const { ipcRenderer } = require('electron');
         const fs = require('fs');
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        
+        // MANTRA ANTI CRASH PDF DI ELECTRON (Membunuh Worker External)
+        pdfjsLib.GlobalWorkerOptions.disableWorker = true;
 
         function resizeScreen() {
             const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
@@ -89,7 +92,6 @@
         let loadedPdfDoc = null; let currentPdfPath = ""; let currentPdfRefreshId = 0; 
         let renderTask = null;
 
-        // MESIN RENDER PDF (RUMUS POSISI TELAH DIHAPUS)
         async function renderSlide(pageNum) {
             if(!loadedPdfDoc) return;
             if(pageNum > loadedPdfDoc.numPages) pageNum = loadedPdfDoc.numPages;
@@ -100,16 +102,12 @@
                 const canvas = document.getElementById('pdf-canvas');
                 const ctx = canvas.getContext('2d');
                 
-                // Resolusi digandakan agar tajam
                 const viewport = page.getViewport({ scale: 2 });
                 canvas.height = viewport.height; 
                 canvas.width = viewport.width;
-                
-                // KOORDINAT MUTLAK (Tidak boleh ada perhitungan minus)
-                canvas.style.left = '0px';
-                canvas.style.top = '0px';
 
                 if (renderTask) { try { await renderTask.cancel(); } catch(e) {} }
+
                 renderTask = page.render({ canvasContext: ctx, viewport: viewport });
                 await renderTask.promise;
             } catch (err) {
@@ -156,6 +154,8 @@
             if (data.isPresentation) {
                 contentWrapper.style.display = 'none'; 
                 pdfCanvas.style.display = 'block';     
+                
+                pdfCanvas.style.filter = data.isPdfDark ? 'invert(1) hue-rotate(180deg)' : 'none';
                 
                 if (data.presentationPath && (data.presentationPath !== currentPdfPath || data.fileRefreshId !== currentPdfRefreshId)) {
                     currentPdfPath = data.presentationPath; currentPdfRefreshId = data.fileRefreshId;
