@@ -30,7 +30,7 @@
         
         #tv-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
         
-        /* KANVAS PDF: Fullscreen dengan auto-center murni (object-fit) */
+        /* KANVAS PDF: Fullscreen dengan auto-center murni */
         #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: contain; z-index: 5; transition: filter 0.3s ease; }
 
         #clock-display { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
@@ -69,14 +69,14 @@
         </div>
     </div>
     
-    <!-- PDF Canvas dipindah ke luar master-scale agar murni fullscreen -->
     <canvas id="pdf-canvas"></canvas>
     
     <script>
         const { ipcRenderer } = require('electron');
         const fs = require('fs');
         
-        // MANTRA ANTI CRASH PDF DI ELECTRON (Membunuh Worker External)
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        // MANTRA ANTI CRASH PDF DI ELECTRON
         pdfjsLib.GlobalWorkerOptions.disableWorker = true;
 
         function resizeScreen() {
@@ -161,8 +161,11 @@
                     currentPdfPath = data.presentationPath; currentPdfRefreshId = data.fileRefreshId;
                     try {
                         const fileBuffer = fs.readFileSync(data.presentationPath);
-                        loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
-                    } catch(err) { console.log(err); }
+                        // METODE BLOB AGAR ELECTRON TIDAK CRASH BACA FILE LOKAL
+                        const blob = new Blob([new Uint8Array(fileBuffer)], { type: 'application/pdf' });
+                        const url = URL.createObjectURL(blob);
+                        loadedPdfDoc = await pdfjsLib.getDocument(url).promise;
+                    } catch(err) { console.log("Gagal muat PDF", err); }
                 }
                 renderSlide(data.currentSlide);
 
