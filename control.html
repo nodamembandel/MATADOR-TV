@@ -25,8 +25,8 @@
 
     .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
     
-    /* KEMBALI KE TRANSPARAN! */
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: transparent; }
+    /* PDF KANVAS */
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: white; transition: filter 0.3s ease; }
     
     .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
     
@@ -159,14 +159,21 @@
   </div>
 
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd;">
-      <label>Upload Presentasi:</label>
+      <label>Upload / Refresh Presentasi:</label>
       <div class="time-flex" style="margin-bottom:10px;">
           <input type="file" id="presentation-file" accept=".pdf" style="background:white; flex:2;" onclick="this.value=null;">
           <button class="btn-refresh" onclick="forceReloadPdfFile()">🔄 Refresh PDF</button>
       </div>
+      <!-- FITUR BARU: DARK MODE PDF -->
+      <div style="margin-bottom:10px; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #ccc;">
+          <label style="margin: 0; cursor:pointer; display: flex; align-items: center; gap: 10px;">
+              <input type="checkbox" id="chk-pdf-dark" onchange="updateStandby()">
+              <span>🌙 <b>Dark Mode PDF</b> (Membalik warna kertas jadi hitam agar audiens tidak silau)</span>
+          </label>
+      </div>
       <div style="display: flex; gap: 10px;">
-          <button onclick="prevSlide()" style="flex: 1; padding: 10px; background:#6c757d; color:white; border:none; border-radius:6px;">⬅ PREV</button>
-          <button onclick="nextSlide()" style="flex: 1; padding: 10px; background:#17a2b8; color:white; border:none; border-radius:6px;">NEXT ➡</button>
+          <button onclick="prevSlide()" style="flex: 1; padding: 10px; background:#6c757d; color:white; border:none; border-radius:6px; font-weight:bold;">⬅ PREV</button>
+          <button onclick="nextSlide()" style="flex: 1; padding: 10px; background:#17a2b8; color:white; border:none; border-radius:6px; font-weight:bold;">NEXT ➡</button>
       </div>
   </div>
 
@@ -228,9 +235,6 @@
   let isBlackoutMode = false;
   let sessionLogs = [];
 
-  let renderTask_sb = null;
-  let renderTask_lv = null;
-
   const { ipcRenderer } = require('electron');
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
@@ -251,7 +255,7 @@
       document.getElementById('lv-clock').innerText = now;
   }, 1000);
 
-  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 1080, enableAutoColor: true, bgColor: 'black', showClock: false, isBlackout: false, showTicker: false, tickerText: '' };
+  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 1080, enableAutoColor: true, bgColor: 'black', showClock: false, isBlackout: false, showTicker: false, tickerText: '', isPdfDark: false };
   let lvState = Object.assign({}, sbState);
 
   function writeLog(msg) {
@@ -302,6 +306,7 @@
       sbState.showClock = document.getElementById('chk-clock').checked;
       sbState.showTicker = document.getElementById('chk-ticker').checked;
       sbState.tickerText = document.getElementById('ticker-input').value;
+      sbState.isPdfDark = document.getElementById('chk-pdf-dark') ? document.getElementById('chk-pdf-dark').checked : false;
       sbState.isPrompter = (mode === 'prompter'); 
       sbState.isPresentation = (mode === 'presentation');
       sbState.bgColor = 'black'; 
@@ -314,6 +319,7 @@
       if (lvState.mode === sbState.mode) {
           lvState.isAuto = sbState.isAuto;
           lvState.fontSize = sbState.fontSize;
+          lvState.isPdfDark = sbState.isPdfDark; // Sync dark mode
       }
 
       if (mode === 'countdown') {
@@ -379,6 +385,10 @@
       if (state.isPresentation) {
           contentWrapper.style.display = 'none'; 
           pdfCanvas.style.display = 'block';
+          
+          // TERAPKAN FILTER DARK MODE
+          pdfCanvas.style.filter = state.isPdfDark ? 'invert(1) hue-rotate(180deg)' : 'none';
+          
           if (state.presentationPath && loadedPdfCache[state.presentationPath]) {
               const doc = loadedPdfCache[state.presentationPath];
               let slideNum = state.currentSlide > doc.numPages ? doc.numPages : state.currentSlide;
@@ -391,16 +401,11 @@
                   pdfCanvas.height = viewport.height; 
                   pdfCanvas.width = viewport.width;
                   
-                  // TANPA MENGGUNAKAN CAT PUTIH PAKSAAN (BIAR FULL COLOR)
-                  if (prefix === 'sb') {
-                      if(renderTask_sb) { try { await renderTask_sb.cancel(); } catch(e){} }
-                      renderTask_sb = page.render({ canvasContext: ctx, viewport: viewport });
-                      try { await renderTask_sb.promise; } catch(e){}
-                  } else {
-                      if(renderTask_lv) { try { await renderTask_lv.cancel(); } catch(e){} }
-                      renderTask_lv = page.render({ canvasContext: ctx, viewport: viewport });
-                      try { await renderTask_lv.promise; } catch(e){}
-                  }
+                  // Pastikan di tengah
+                  pdfCanvas.style.left = ((1920 - viewport.width) / 2) + 'px';
+                  pdfCanvas.style.top = ((1080 - viewport.height) / 2) + 'px';
+
+                  await page.render({ canvasContext: ctx, viewport: viewport }).promise;
               } catch(e) { console.log("PDF Error", e); }
           }
       } else {
@@ -502,7 +507,7 @@
       clearInterval(timerInterval); timerInterval = null;
       cancelAnimationFrame(livePreviewAnimId); livePreviewAnimId = null;
       livePrompterY = 1080;
-      lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 1080, enableAutoColor: false, bgColor: 'black', showClock: false, isBlackout: isBlackoutMode, showTicker: false, tickerText: '' };
+      lvState = { mode: 'text', text: 'MATADOR TV', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 1080, enableAutoColor: false, bgColor: 'black', showClock: false, isBlackout: isBlackoutMode, showTicker: false, tickerText: '', isPdfDark: false };
       updateLive();
       writeLog(`Layar CLEAR (Reset to Default)`);
   }
