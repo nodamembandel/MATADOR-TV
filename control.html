@@ -25,8 +25,8 @@
 
     .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
     
-    /* PDF KANVAS: Background Hitam */
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+    /* PERBAIKAN PDF: Background diubah jadi PUTIH */
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: white; }
     
     .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
     
@@ -228,10 +228,6 @@
   let isBlackoutMode = false;
   let sessionLogs = [];
 
-  // Antrian Render PDF
-  let renderTask_sb = null;
-  let renderTask_lv = null;
-
   const { ipcRenderer } = require('electron');
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
@@ -356,6 +352,7 @@
       ipcRenderer.send('update-display', lvState); 
   }
 
+  // MESIN RENDER PDF ANTI CRASH
   async function renderBox(prefix, state) {
       const contentWrapper = document.getElementById(prefix + '-content-wrapper');
       const centerWrapper = document.getElementById(prefix + '-center-wrapper');
@@ -383,27 +380,16 @@
           if (state.presentationPath && loadedPdfCache[state.presentationPath]) {
               const doc = loadedPdfCache[state.presentationPath];
               let slideNum = state.currentSlide > doc.numPages ? doc.numPages : state.currentSlide;
-              const page = await doc.getPage(slideNum);
-              const ctx = pdfCanvas.getContext('2d');
-              const viewport = page.getViewport({ scale: 2 }); // Scale dinaikkan agar tajam
               
-              pdfCanvas.height = viewport.height; 
-              pdfCanvas.width = viewport.width;
-              
-              // Cat latar belakang kanvas agar tulisan PDF tidak transparan ke background hitam
-              ctx.fillStyle = 'white';
-              ctx.fillRect(0, 0, pdfCanvas.width, pdfCanvas.height);
-              
-              // Kunci render mencegah tabrakan memory
-              if (prefix === 'sb') {
-                  if(renderTask_sb) { try { await renderTask_sb.cancel(); } catch(e){} }
-                  renderTask_sb = page.render({ canvasContext: ctx, viewport: viewport });
-                  try { await renderTask_sb.promise; } catch(e){}
-              } else {
-                  if(renderTask_lv) { try { await renderTask_lv.cancel(); } catch(e){} }
-                  renderTask_lv = page.render({ canvasContext: ctx, viewport: viewport });
-                  try { await renderTask_lv.promise; } catch(e){}
-              }
+              try {
+                  const page = await doc.getPage(slideNum);
+                  const ctx = pdfCanvas.getContext('2d');
+                  const viewport = page.getViewport({ scale: 2 });
+                  
+                  pdfCanvas.height = viewport.height; 
+                  pdfCanvas.width = viewport.width;
+                  await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+              } catch(e) { console.log("PDF Error", e); }
           }
       } else {
           contentWrapper.style.display = 'block';
