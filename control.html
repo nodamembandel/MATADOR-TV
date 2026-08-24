@@ -24,6 +24,8 @@
     .vs-scroll-text { font-weight: bold; text-align: left; white-space: pre-wrap; word-wrap: break-word; line-height: 1.4; }
 
     .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
+    
+    /* PERBAIKAN PDF: Memanfaatkan object-fit untuk auto center */
     .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
     
     .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
@@ -214,7 +216,6 @@
 </div>
 
 <script>
-  // Variabel Global
   let timerInterval = null; 
   let liveTotalSeconds = 0; 
   let logoBase64 = ""; 
@@ -281,7 +282,6 @@
   }
   function handleAutoSize() { document.getElementById('font-size').disabled = document.getElementById('auto-size').checked; updateStandby(); }
 
-  // FUNGSI UTAMA: UPDATE STANDBY & SINKRONISASI REAL-TIME KE LIVE
   function updateStandby() {
       const mode = document.getElementById('mode').value;
       
@@ -303,35 +303,29 @@
       sbState.isPresentation = (mode === 'presentation');
       sbState.bgColor = 'black'; 
       
-      // 1. AUTO-SYNC FITUR PRO LANGSUNG KE LIVE TV
       lvState.showTicker = sbState.showTicker;
       lvState.tickerText = sbState.tickerText;
       lvState.showClock = sbState.showClock;
       lvState.enableAutoColor = sbState.enableAutoColor;
 
-      // 2. AUTO-SYNC FORMAT VISUAL (Font Size) JIKA MODE SAMA
       if (lvState.mode === sbState.mode) {
           lvState.isAuto = sbState.isAuto;
           lvState.fontSize = sbState.fontSize;
       }
 
-      // 3. AUTO-SYNC TEKS TANPA MENGGANGGU TIMER
       if (mode === 'countdown') {
           let m = parseInt(document.getElementById('minutes').value) || 0; let s = parseInt(document.getElementById('seconds').value) || 0;
           sbState.text = formatTime(m * 60 + s); 
           sbState.subText = document.getElementById('cd-subtext').value;
-          
-          if (lvState.mode === 'countdown') lvState.subText = sbState.subText; // Live Update
+          if (lvState.mode === 'countdown') lvState.subText = sbState.subText; 
       } else if (mode === 'stopwatch') { 
           sbState.text = "00:00 (STANDBY)"; 
           sbState.subText = document.getElementById('cd-subtext').value;
-          
-          if (lvState.mode === 'stopwatch') lvState.subText = sbState.subText; // Live Update
+          if (lvState.mode === 'stopwatch') lvState.subText = sbState.subText; 
       } else if (mode === 'text') { 
           sbState.text = document.getElementById('custom-text').value || "TEKS KOSONG"; 
           sbState.subText = "";
-          
-          if (lvState.mode === 'text') lvState.text = sbState.text; // Live Update
+          if (lvState.mode === 'text') lvState.text = sbState.text; 
       } else if (mode === 'prompter') { 
           sbState.text = document.getElementById('prompter-text').value || "NASKAH KOSONG"; 
           sbState.subText = "";
@@ -341,7 +335,7 @@
       }
       
       renderBox('sb', sbState);
-      updateLive(); // Trigger perintah sinkronisasi otomatis ke TV!
+      updateLive(); 
   }
 
   function calculateAutoColor(stateObj, seconds) {
@@ -359,6 +353,7 @@
   }
 
   async function renderBox(prefix, state) {
+      const contentWrapper = document.getElementById(prefix + '-content-wrapper');
       const centerWrapper = document.getElementById(prefix + '-center-wrapper');
       const centerText = document.getElementById(prefix + '-center-text');
       const centerSubtext = document.getElementById(prefix + '-center-subtext');
@@ -379,21 +374,45 @@
       if (state.subText) { centerSubtext.style.display = 'block'; } else { centerSubtext.style.display = 'none'; }
 
       if (state.isPresentation) {
-          centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'none'; pdfCanvas.style.display = 'block';
+          contentWrapper.style.display = 'none'; 
+          pdfCanvas.style.display = 'block';
+          if (state.presentationPath && loadedPdfCache[state.presentationPath]) {
+              const doc = loadedPdfCache[state.presentationPath];
+              let slideNum = state.currentSlide > doc.numPages ? doc.numPages : state.currentSlide;
+              const page = await doc.getPage(slideNum);
+              const ctx = pdfCanvas.getContext('2d');
+              const viewport = page.getViewport({ scale: 1 });
+              const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
+              const scaledViewport = page.getViewport({ scale: scale });
+              pdfCanvas.height = scaledViewport.height; pdfCanvas.width = scaledViewport.width;
+              
+              // Rumus Auto Center yang Benar!
+              pdfCanvas.style.left = '0px';
+              pdfCanvas.style.top = '0px';
+
+              await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
+          }
       } else {
+          contentWrapper.style.display = 'block';
           pdfCanvas.style.display = 'none'; 
+
           if (state.isPrompter) {
               centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'block';
-              document.getElementById(prefix + '-content-wrapper').style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
+              contentWrapper.style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
               scrollText.style.fontSize = (state.fontSize * 20) + 'px';
           } else {
               scrollWrapper.style.display = 'none'; centerWrapper.style.display = 'flex';
-              document.getElementById(prefix + '-content-wrapper').style.transform = 'none';
+              contentWrapper.style.transform = 'none';
 
               if (state.isAuto) {
-                  let size = 450; centerText.style.fontSize = size + 'px'; centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                  let size = 450; 
+                  centerText.style.fontSize = size + 'px'; 
+                  centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                  
                   while ((centerText.offsetHeight + centerSubtext.offsetHeight > 800 || centerText.scrollWidth > 1800) && size > 20) {
-                      size -= 10; centerText.style.fontSize = size + 'px'; centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                      size -= 10; 
+                      centerText.style.fontSize = size + 'px'; 
+                      centerSubtext.style.fontSize = (size * 0.35) + 'px';
                   }
               } else { 
                   centerText.style.fontSize = (state.fontSize * 20) + 'px'; 
@@ -401,6 +420,9 @@
               }
           }
       }
+      
+      const logoEl = document.getElementById(prefix + '-logo');
+      logoEl.src = state.logoBase64; logoEl.style.display = state.logoBase64 ? 'block' : 'none';
       if (state.isBlinking) centerText.classList.add('blink-red'); else centerText.classList.remove('blink-red');
   }
 
@@ -501,6 +523,21 @@
   }
   document.getElementById('prompter-file').addEventListener('change', function(e) { if(e.target.files[0]) { currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile(); } });
 
+  async function forceReloadPdfFile() {
+      if(!currentPdfFilePath) return alert("Pilih file PDF terlebih dahulu.");
+      try {
+          fileRefreshId = Date.now();
+          const fileBuffer = fs.readFileSync(currentPdfFilePath);
+          loadedPdfCache[currentPdfFilePath] = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
+          updateStandby();
+      } catch(e) { alert("Gagal memuat ulang PDF."); }
+  }
+
+  document.getElementById('presentation-file').addEventListener('change', function(e) {
+      if(!e.target.files[0]) return; currentPdfFilePath = e.target.files[0].path;
+      sbState.currentSlide = 1; forceReloadPdfFile();
+  });
+
   document.getElementById('logo-file').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if(file) {
@@ -512,7 +549,6 @@
       } else { logoBase64 = ""; updateStandby(); }
   });
 
-  // MENJAGA AGAR PRESET LOKAL BISA DIRENDER SECARA AMAN
   let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
   function renderCdTemplates() { document.getElementById('cd-template-select').innerHTML = '<option value="">-- Pilih Preset --</option>' + cdTemplates.map((t, i) => `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`).join(''); }
   function saveCdTemplate() { cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" }); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); }
