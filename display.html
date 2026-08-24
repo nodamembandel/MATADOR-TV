@@ -30,8 +30,8 @@
         
         #tv-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
         
-        /* PDF CANVAS: Background hitam agar margin presentasi tetap gelap elegan */
-        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+        /* PERBAIKAN PDF: Background diubah jadi PUTIH agar teks hitam terbaca jelas! */
+        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: white; }
 
         #clock-display { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
 
@@ -87,33 +87,27 @@
         }, 1000);
 
         let loadedPdfDoc = null; let currentPdfPath = ""; let currentPdfRefreshId = 0; 
-        let renderTask = null; // Kunci anti tabrakan render
 
+        // MESIN PDF ANTI CRASH
         async function renderSlide(pageNum) {
             if(!loadedPdfDoc) return;
             if(pageNum > loadedPdfDoc.numPages) pageNum = loadedPdfDoc.numPages;
             if(pageNum < 1) pageNum = 1;
             
-            const page = await loadedPdfDoc.getPage(pageNum);
-            const canvas = document.getElementById('pdf-canvas');
-            const ctx = canvas.getContext('2d');
-            
-            // Render kualitas tinggi
-            const viewport = page.getViewport({ scale: 2 });
-            canvas.height = viewport.height; 
-            canvas.width = viewport.width;
-            
-            // Cat dasar kanvas jadi putih agar teks PDF tidak tenggelam
-            ctx.fillStyle = 'white';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            // Batalkan proses sebelumnya jika dipencet NEXT terlalu cepat
-            if (renderTask) {
-                try { await renderTask.cancel(); } catch(e) {}
+            try {
+                const page = await loadedPdfDoc.getPage(pageNum);
+                const canvas = document.getElementById('pdf-canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Resolusi ganda agar PDF sangat tajam di TV
+                const viewport = page.getViewport({ scale: 2 });
+                canvas.height = viewport.height; 
+                canvas.width = viewport.width;
+                
+                await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+            } catch (err) {
+                console.log("PDF Render Error:", err);
             }
-
-            renderTask = page.render({ canvasContext: ctx, viewport: viewport });
-            try { await renderTask.promise; } catch (err) {}
         }
         
         ipcRenderer.on('sync-scroll-absolute', (event, yPos) => {
