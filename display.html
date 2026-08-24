@@ -5,14 +5,12 @@
     <title>Matador TV - Display</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
     <style>
-        /* Background dasar diterapkan di body agar FULL COVER layar berapapun rasionya */
         body, html { 
             margin: 0; padding: 0; width: 100vw; height: 100vh; 
             background-color: black; color: white; font-family: 'Arial', sans-serif; 
             overflow: hidden; cursor: none; transition: background-color 0.5s ease;
         }
         
-        /* Kanvas Utama 1920x1080 (Selalu presisi di tengah) */
         #master-scale { 
             width: 1920px; height: 1080px; position: absolute; top: 50%; left: 50%; 
             transform: translate(-50%, -50%); background: transparent; 
@@ -20,12 +18,10 @@
         
         #content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 10; }
         
-        /* Layout Countdown & Text (Center) */
         #center-wrapper { width: 1920px; height: 1080px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
         #center-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; text-align: center; line-height: 1.1; }
         #center-subtext { font-weight: bold; color: #ffeb3b; margin-top: 20px; white-space: pre-wrap; word-wrap: break-word; text-align: center; }
 
-        /* Layout Prompter */
         #scroll-wrapper { width: 1800px; margin: 0 auto; display: none; padding-top: 800px; padding-bottom: 1080px;}
         #scroll-text { font-weight: bold; text-align: left; white-space: pre-wrap; word-wrap: break-word; line-height: 1.4; }
         
@@ -33,18 +29,17 @@
         @keyframes blink { 50% { opacity: 0; } }
         
         #tv-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
-        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; }
+        
+        /* PERBAIKAN PDF: Memanfaatkan object-fit untuk auto center */
+        #pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
 
-        /* JAM REALTIME */
         #clock-display { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
 
-        /* RUNNING TEXT (ANIMASI HALUS) */
         #ticker-bar { position: absolute; bottom: 0; left: 0; width: 1920px; height: 90px; background: #dc3545; border-top: 4px solid white; z-index: 1000; display: none; overflow: hidden; }
         .ticker-move { display: inline-block; white-space: nowrap; padding-left: 100%; animation: ticker 20s linear infinite; }
         .ticker-item { display: inline-block; font-size: 55px; font-weight: bold; color: white; line-height: 90px; }
         @keyframes ticker { 0% { transform: translate3d(0, 0, 0); } 100% { transform: translate3d(-100%, 0, 0); } }
 
-        /* BLACKOUT & FLASH OVERLAY */
         #blackout-overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: black; z-index: 9000; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
         #flash-overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: #ff0000; z-index: 9001; opacity: 0; pointer-events: none; }
         .trigger-flash { animation: flashAnim 0.8s 3; }
@@ -52,7 +47,6 @@
     </style>
 </head>
 <body>
-    <!-- Overlay di luar master-scale agar menutup seluruh fisik monitor -->
     <div id="blackout-overlay"></div>
     <div id="flash-overlay"></div>
 
@@ -82,14 +76,12 @@
         const fs = require('fs');
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
-        // Auto Scale 1920x1080
         function resizeScreen() {
             const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
             document.getElementById('master-scale').style.transform = `translate(-50%, -50%) scale(${scale})`;
         }
         window.addEventListener('resize', resizeScreen); resizeScreen();
 
-        // Mesin Jam Realtime
         setInterval(() => {
             document.getElementById('clock-display').innerText = new Date().toLocaleTimeString('id-ID', { hour12: false });
         }, 1000);
@@ -106,9 +98,13 @@
             const viewport = page.getViewport({ scale: 1 });
             const scale = Math.min(1920 / viewport.width, 1080 / viewport.height);
             const scaledViewport = page.getViewport({ scale: scale });
-            canvas.height = scaledViewport.height; canvas.width = scaledViewport.width;
-            canvas.style.left = ((1920 - scaledViewport.width) / 2) + 'px';
-            canvas.style.top = ((1080 - scaledViewport.height) / 2) + 'px';
+            canvas.height = scaledViewport.height; 
+            canvas.width = scaledViewport.width;
+            
+            // Rumus bodong yang bikin PDF hilang sudah dihapus!
+            canvas.style.left = '0px';
+            canvas.style.top = '0px';
+
             await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
         }
         
@@ -124,9 +120,7 @@
         });
 
         ipcRenderer.on('sync-display', async (event, data) => {
-            // TERAPKAN WARNA KE BODY AGAR FULL SCREEN TANPA BAR HITAM
             document.body.style.backgroundColor = data.bgColor || 'black';
-
             document.getElementById('clock-display').style.display = data.showClock ? 'block' : 'none';
             document.getElementById('blackout-overlay').style.opacity = data.isBlackout ? '1' : '0';
             
@@ -135,6 +129,7 @@
                 tickerBar.style.display = 'block'; document.getElementById('ticker-text').innerText = data.tickerText;
             } else { tickerBar.style.display = 'none'; }
 
+            const contentWrapper = document.getElementById('content-wrapper');
             const centerWrapper = document.getElementById('center-wrapper');
             const centerText = document.getElementById('center-text');
             const centerSubtext = document.getElementById('center-subtext');
@@ -150,34 +145,44 @@
             if (data.subText) { centerSubtext.style.display = 'block'; } else { centerSubtext.style.display = 'none'; }
 
             if (data.isPresentation) {
-                centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'none'; pdfCanvas.style.display = 'block';     
+                contentWrapper.style.display = 'none'; 
+                pdfCanvas.style.display = 'block';     
+                
                 if (data.presentationPath && (data.presentationPath !== currentPdfPath || data.fileRefreshId !== currentPdfRefreshId)) {
                     currentPdfPath = data.presentationPath; currentPdfRefreshId = data.fileRefreshId;
-                    try { loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fs.readFileSync(data.presentationPath))}).promise; } catch(err) { console.log(err); }
+                    try {
+                        const fileBuffer = fs.readFileSync(data.presentationPath);
+                        loadedPdfDoc = await pdfjsLib.getDocument({data: new Uint8Array(fileBuffer)}).promise;
+                    } catch(err) { console.log(err); }
                 }
                 renderSlide(data.currentSlide);
-            } else if (data.isPrompter) {
-                pdfCanvas.style.display = 'none'; centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'block';
-                document.getElementById('content-wrapper').style.transform = `translateY(${data.livePrompterY}px)`;
-                scrollText.style.fontSize = (data.fontSize * 20) + 'px';
-            } else {
-                pdfCanvas.style.display = 'none'; scrollWrapper.style.display = 'none'; centerWrapper.style.display = 'flex';
-                document.getElementById('content-wrapper').style.transform = 'none';
 
-                if (data.isAuto) {
-                    let size = 450; 
-                    centerText.style.fontSize = size + 'px';
-                    centerSubtext.style.fontSize = (size * 0.35) + 'px';
-                    
-                    // PENYESUAIAN EKSTRIM AGAR TEKS TIDAK TERPOTONG
-                    while ((centerText.offsetHeight + centerSubtext.offsetHeight > 800 || centerText.scrollWidth > 1800) && size > 20) {
-                        size -= 10;
+            } else {
+                contentWrapper.style.display = 'block';
+                pdfCanvas.style.display = 'none'; 
+
+                if (data.isPrompter) {
+                    centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'block';
+                    contentWrapper.style.transform = `translateY(${data.livePrompterY}px)`;
+                    scrollText.style.fontSize = (data.fontSize * 20) + 'px';
+                } else {
+                    scrollWrapper.style.display = 'none'; centerWrapper.style.display = 'flex';
+                    contentWrapper.style.transform = 'none';
+
+                    if (data.isAuto) {
+                        let size = 450; 
                         centerText.style.fontSize = size + 'px';
                         centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                        
+                        while ((centerText.offsetHeight + centerSubtext.offsetHeight > 800 || centerText.scrollWidth > 1800) && size > 20) {
+                            size -= 10;
+                            centerText.style.fontSize = size + 'px';
+                            centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                        }
+                    } else {
+                        centerText.style.fontSize = (data.fontSize * 20) + 'px';
+                        centerSubtext.style.fontSize = ((data.fontSize * 20) * 0.35) + 'px';
                     }
-                } else {
-                    centerText.style.fontSize = (data.fontSize * 20) + 'px';
-                    centerSubtext.style.fontSize = ((data.fontSize * 20) * 0.35) + 'px';
                 }
             }
 
