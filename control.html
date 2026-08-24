@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <title>Matador TV - Operator Panel (Pro Switcher)</title>
+  
+  <!-- MANTRA ANTI-BENTROK ELECTRON & PDF.JS -->
+  <script>if (typeof module === 'object') { window.tempModule = module; module = undefined; }</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.21/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <script>if (window.tempModule) { module = window.tempModule; }</script>
+
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #eef2f5; padding: 20px; color: #333; margin: 0; }
     .container { max-width: 950px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin: auto; }
@@ -25,7 +30,7 @@
 
     .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
     
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: transparent; transition: filter 0.3s ease; }
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 5; transition: filter 0.3s ease; }
     
     .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
     
@@ -157,8 +162,9 @@
       <textarea id="prompter-text" rows="3" placeholder="Teks manual..." oninput="updateStandby()"></textarea>
   </div>
 
+  <!-- UPLOAD PDF DIKEMBALIKAN -->
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd;">
-      <label>Upload Presentasi:</label>
+      <label>Upload Presentasi (.PDF):</label>
       <div class="time-flex" style="margin-bottom:10px;">
           <input type="file" id="presentation-file" accept=".pdf" style="background:white; flex:2;" onclick="this.value=null;">
           <button class="btn-refresh" onclick="forceReloadPdfFile()">🔄 Refresh PDF</button>
@@ -170,8 +176,8 @@
           </label>
       </div>
       <div style="display: flex; gap: 10px;">
-          <button onclick="prevSlide()" style="flex: 1; padding: 10px; background:#6c757d; color:white; border:none; border-radius:6px; font-weight:bold;">⬅ PREV</button>
-          <button onclick="nextSlide()" style="flex: 1; padding: 10px; background:#17a2b8; color:white; border:none; border-radius:6px; font-weight:bold;">NEXT ➡</button>
+          <button onclick="prevSlide()" style="flex: 1; padding: 10px; background:#6c757d; color:white; border:none; border-radius:6px; font-weight:bold;">⬅ PREV SLIDE</button>
+          <button onclick="nextSlide()" style="flex: 1; padding: 10px; background:#17a2b8; color:white; border:none; border-radius:6px; font-weight:bold;">NEXT SLIDE ➡</button>
       </div>
   </div>
 
@@ -238,9 +244,9 @@
 
   const { ipcRenderer } = require('electron');
   const fs = require('fs'); 
-  
+
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-  // MANTRA ANTI CRASH PDF DI ELECTRON
+  // MANTRA ANTI CRASH
   pdfjsLib.GlobalWorkerOptions.disableWorker = true;
 
   function resizePreviews() {
@@ -546,15 +552,14 @@
   }
   document.getElementById('prompter-file').addEventListener('change', function(e) { if(e.target.files[0]) { currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile(); } });
 
-  // METODE BLOB UNTUK MEMBACA FILE LOKAL AGAR TIDAK DIBLOKIR ELECTRON
+  // BACA PDF SECARA LOKAL YANG AMAN
   async function forceReloadPdfFile() {
       if(!currentPdfFilePath) return alert("Pilih file PDF terlebih dahulu.");
       try {
           fileRefreshId = Date.now();
           const fileBuffer = fs.readFileSync(currentPdfFilePath);
-          const blob = new Blob([new Uint8Array(fileBuffer)], { type: 'application/pdf' });
-          const url = URL.createObjectURL(blob);
-          loadedPdfCache[currentPdfFilePath] = await pdfjsLib.getDocument(url).promise;
+          const uint8Array = new Uint8Array(fileBuffer);
+          loadedPdfCache[currentPdfFilePath] = await pdfjsLib.getDocument({data: uint8Array}).promise;
           updateStandby();
       } catch(e) { alert("Gagal memuat ulang PDF: " + e.message); }
   }
