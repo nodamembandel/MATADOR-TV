@@ -25,8 +25,8 @@
 
     .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
     
-    /* PERBAIKAN PDF: Background diubah jadi PUTIH */
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: white; }
+    /* KEMBALI KE TRANSPARAN! */
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: transparent; }
     
     .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
     
@@ -228,6 +228,9 @@
   let isBlackoutMode = false;
   let sessionLogs = [];
 
+  let renderTask_sb = null;
+  let renderTask_lv = null;
+
   const { ipcRenderer } = require('electron');
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
@@ -352,7 +355,6 @@
       ipcRenderer.send('update-display', lvState); 
   }
 
-  // MESIN RENDER PDF ANTI CRASH
   async function renderBox(prefix, state) {
       const contentWrapper = document.getElementById(prefix + '-content-wrapper');
       const centerWrapper = document.getElementById(prefix + '-center-wrapper');
@@ -388,7 +390,17 @@
                   
                   pdfCanvas.height = viewport.height; 
                   pdfCanvas.width = viewport.width;
-                  await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+                  
+                  // TANPA MENGGUNAKAN CAT PUTIH PAKSAAN (BIAR FULL COLOR)
+                  if (prefix === 'sb') {
+                      if(renderTask_sb) { try { await renderTask_sb.cancel(); } catch(e){} }
+                      renderTask_sb = page.render({ canvasContext: ctx, viewport: viewport });
+                      try { await renderTask_sb.promise; } catch(e){}
+                  } else {
+                      if(renderTask_lv) { try { await renderTask_lv.cancel(); } catch(e){} }
+                      renderTask_lv = page.render({ canvasContext: ctx, viewport: viewport });
+                      try { await renderTask_lv.promise; } catch(e){}
+                  }
               } catch(e) { console.log("PDF Error", e); }
           }
       } else {
