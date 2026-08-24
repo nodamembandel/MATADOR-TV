@@ -14,14 +14,24 @@
     .preview-box { flex: 1; aspect-ratio: 16 / 9; background: black; border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; border: 3px solid transparent; }
     
     .virtual-screen { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; background: black; color: white; overflow: hidden; transition: background-color 0.5s ease;}
-    .vs-content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; box-sizing: border-box; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-    .vs-inner-box { box-sizing: border-box; width: 1840px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
-    .vs-text { font-weight: bold; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; line-height: 1.3; }
-    .vs-subtext { font-size: 0.35em; font-weight: bold; color: #ffeb3b; margin-top: 30px; width: 100%; box-sizing: border-box; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: break-word; word-break: break-word; }
-    .vs-logo { position: absolute; top: 50px; right: 60px; height: 120px; display: none; z-index: 999; }
-    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; }
-    .vs-clock { position: absolute; top: 60px; left: 70px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
-    .vs-ticker { position: absolute; bottom: 0; left: 0; width: 1920px; height: 90px; background: #dc3545; border-top: 4px solid white; z-index: 1000; display: none; align-items: center; padding-left: 20px; font-size: 55px; font-weight: bold; box-sizing: border-box;}
+    .vs-content-wrapper { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 10; }
+    
+    .vs-center-wrapper { width: 1920px; height: 1080px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .vs-center-text { font-weight: bold; text-transform: uppercase; white-space: pre-wrap; word-wrap: break-word; text-align: center; line-height: 1.1; }
+    .vs-center-subtext { font-weight: bold; color: #ffeb3b; margin-top: 20px; white-space: pre-wrap; word-wrap: break-word; text-align: center; }
+
+    .vs-scroll-wrapper { width: 1800px; margin: 0 auto; display: none; padding-top: 800px; padding-bottom: 1080px;}
+    .vs-scroll-text { font-weight: bold; text-align: left; white-space: pre-wrap; word-wrap: break-word; line-height: 1.4; }
+
+    .vs-logo { position: absolute; top: 40px; right: 50px; height: 120px; display: none; z-index: 999; }
+    .vs-pdf-canvas { display: none; position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; object-fit: contain; z-index: 5; background: black; }
+    
+    .vs-clock { position: absolute; top: 40px; left: 50px; font-size: 60px; font-weight: bold; color: white; display: none; z-index: 999; }
+    
+    .vs-ticker { position: absolute; bottom: 0; left: 0; width: 1920px; height: 90px; background: #dc3545; border-top: 4px solid white; z-index: 1000; display: none; overflow: hidden; }
+    .vs-ticker-move { display: inline-block; white-space: nowrap; padding-left: 100%; animation: ticker 20s linear infinite; }
+    .vs-ticker-item { display: inline-block; font-size: 55px; font-weight: bold; color: white; line-height: 90px; }
+    
     .vs-blackout { position: absolute; top:0; left:0; width: 1920px; height: 1080px; background: black; z-index: 9000; opacity: 0;}
 
     .badge { position: absolute; top:0; left:0; padding: 4px 10px; font-size: 11px; font-weight: bold; z-index:9500; border-bottom-right-radius: 8px;}
@@ -29,7 +39,6 @@
     .badge-lv { background: #dc3545; color: white; animation: live-pulse 2s infinite;}
     @keyframes live-pulse { 0% { background: #dc3545; } 50% { background: #ff0019; } 100% { background: #dc3545; } }
     .blink-red { color: #ff3333 !important; animation: blink 1s infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
 
     .control-group { margin-bottom: 12px; background: white; padding: 15px; border-radius: 8px; border: 1px solid #dee2e6;}
     .pro-group { background: #e8f4f8; border: 1px solid #b8daff;}
@@ -67,12 +76,15 @@
               <img id="sb-logo" class="vs-logo" src="">
               <canvas id="sb-pdf" class="vs-pdf-canvas"></canvas>
               <div id="sb-content-wrapper" class="vs-content-wrapper">
-                  <div id="sb-inner-box" class="vs-inner-box">
-                      <div id="sb-text" class="vs-text">MATADOR TV</div>
-                      <div id="sb-subtext" class="vs-subtext"></div>
+                  <div id="sb-center-wrapper" class="vs-center-wrapper">
+                      <div id="sb-center-text" class="vs-center-text">MATADOR TV</div>
+                      <div id="sb-center-subtext" class="vs-center-subtext"></div>
+                  </div>
+                  <div id="sb-scroll-wrapper" class="vs-scroll-wrapper">
+                      <div id="sb-scroll-text" class="vs-scroll-text"></div>
                   </div>
               </div>
-              <div class="vs-ticker" id="sb-ticker">Pesan Darurat</div>
+              <div class="vs-ticker" id="sb-ticker-bar"><div class="vs-ticker-move"><div class="vs-ticker-item" id="sb-ticker-text">Pesan Darurat</div></div></div>
               <div class="vs-blackout" id="sb-blackout"></div>
           </div>
       </div>
@@ -84,12 +96,15 @@
               <img id="lv-logo" class="vs-logo" src="">
               <canvas id="lv-pdf" class="vs-pdf-canvas"></canvas>
               <div id="lv-content-wrapper" class="vs-content-wrapper">
-                  <div id="lv-inner-box" class="vs-inner-box">
-                      <div id="lv-text" class="vs-text">MATADOR TV</div>
-                      <div id="lv-subtext" class="vs-subtext"></div>
+                  <div id="lv-center-wrapper" class="vs-center-wrapper">
+                      <div id="lv-center-text" class="vs-center-text">MATADOR TV</div>
+                      <div id="lv-center-subtext" class="vs-center-subtext"></div>
+                  </div>
+                  <div id="lv-scroll-wrapper" class="vs-scroll-wrapper">
+                      <div id="lv-scroll-text" class="vs-scroll-text"></div>
                   </div>
               </div>
-              <div class="vs-ticker" id="lv-ticker">Pesan Darurat</div>
+              <div class="vs-ticker" id="lv-ticker-bar"><div class="vs-ticker-move"><div class="vs-ticker-item" id="lv-ticker-text">Pesan Darurat</div></div></div>
               <div class="vs-blackout" id="lv-blackout"></div>
           </div>
       </div>
@@ -107,6 +122,7 @@
   </div>
 
   <div id="time-inputs" class="control-group">
+      <label>Manajemen Preset Countdown:</label>
       <div class="time-flex" style="margin-bottom: 10px;">
           <select id="cd-template-select" onchange="loadCdTemplate()" style="flex: 3;"></select>
           <button onclick="deleteCdTemplate()" style="flex: 1; background:#6c757d; color:white; border:none; border-radius:6px; cursor:pointer;">Hapus</button>
@@ -120,7 +136,13 @@
   </div>
 
   <div id="text-inputs" class="control-group" style="display:none;">
+      <label>Template Teks Bebas:</label>
+      <div class="time-flex" style="margin-bottom: 10px;">
+          <select id="template-select" onchange="loadTextTemplate()" style="flex: 3;"></select>
+          <button onclick="deleteTemplate()" style="flex: 1; background:#6c757d; color:white; border:none; border-radius:6px; cursor:pointer;">Hapus</button>
+      </div>
       <textarea id="custom-text" rows="3" placeholder="Masukkan teks pengumuman..." oninput="updateStandby()"></textarea>
+      <button onclick="saveTemplate()" style="margin-top:5px; background:#17a2b8; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%;">💾 Simpan Template Teks</button>
   </div>
 
   <div id="prompter-inputs" class="control-group" style="display:none; background: #e3f2fd;">
@@ -135,6 +157,7 @@
   </div>
 
   <div id="presentation-inputs" class="control-group" style="display:none; background: #fff3cd;">
+      <label>Upload Presentasi:</label>
       <div class="time-flex" style="margin-bottom:10px;">
           <input type="file" id="presentation-file" accept=".pdf" style="background:white; flex:2;" onclick="this.value=null;">
           <button class="btn-refresh" onclick="forceReloadPdfFile()">🔄 Refresh PDF</button>
@@ -145,11 +168,12 @@
       </div>
   </div>
 
+  <!-- FITUR PRO YANG SEBELUMNYA HILANG KINI KEMBALI -->
   <div class="control-group pro-group">
       <label>🛠️ Fitur Broadcast (PRO):</label>
       <div class="time-flex" style="align-items: center; margin-bottom: 10px;">
-          <label style="margin:0; flex:1;"><input type="checkbox" id="chk-autocolor" checked onchange="updateStandby()"> Auto-Color (Timer)</label>
-          <label style="margin:0; flex:1;"><input type="checkbox" id="chk-clock" onchange="updateStandby()"> Jam Digital Real-Time</label>
+          <label style="margin:0; flex:1; cursor:pointer;"><input type="checkbox" id="chk-autocolor" checked onchange="updateStandby()"> Auto-Color Timer</label>
+          <label style="margin:0; flex:1; cursor:pointer;"><input type="checkbox" id="chk-clock" onchange="updateStandby()"> Jam Real-Time</label>
       </div>
       <div class="time-flex" style="margin-bottom: 10px;">
           <label style="margin: 0; flex:1;">Auto Font: <input type="checkbox" id="auto-size" checked onchange="handleAutoSize()"></label>
@@ -157,9 +181,16 @@
       </div>
       <label>Running Text (Pesan Darurat Bawah):</label>
       <div class="time-flex">
-          <input type="text" id="ticker-input" placeholder="Ketik pesan darurat lalu centang Tampilkan..." style="flex:3;">
-          <label style="flex:1; background: white; padding: 10px; border-radius: 6px; border: 1px solid #ccc; text-align: center;"><input type="checkbox" id="chk-ticker" onchange="updateStandby()"> Tampilkan</label>
+          <input type="text" id="ticker-input" placeholder="Ketik pesan darurat lalu centang Tampilkan..." style="flex:3;" oninput="updateStandby()">
+          <label style="flex:1; background: white; padding: 10px; border-radius: 6px; border: 1px solid #ccc; text-align: center; cursor:pointer;">
+              <input type="checkbox" id="chk-ticker" onchange="updateStandby()"> Tampilkan
+          </label>
       </div>
+  </div>
+
+  <div class="control-group">
+      <label>Logo Gambar (Opsional):</label>
+      <input type="file" id="logo-file" accept="image/*" style="background: white; padding: 8px;" onclick="this.value=null;">
   </div>
 
   <div class="action-buttons">
@@ -184,6 +215,19 @@
 </div>
 
 <script>
+  // DEKLARASI VARIABEL GLOBAL (ANTI CRASH)
+  let timerInterval = null; 
+  let liveTotalSeconds = 0; 
+  let logoBase64 = ""; 
+  let loadedPdfCache = {};
+  let currentPrompterFilePath = ""; 
+  let currentPdfFilePath = ""; 
+  let fileRefreshId = 0; 
+  let livePrompterY = 1080; 
+  let livePreviewAnimId;
+  let isBlackoutMode = false;
+  let sessionLogs = [];
+
   const { ipcRenderer } = require('electron');
   const fs = require('fs'); 
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
@@ -205,13 +249,7 @@
       document.getElementById('lv-clock').innerText = now;
   }, 1000);
 
-  let timerInterval = null; let liveTotalSeconds = 0; let logoBase64 = ""; let loadedPdfCache = {};
-  let currentPrompterFilePath = ""; let currentPdfFilePath = ""; let fileRefreshId = 0; 
-  let livePrompterY = 100; let livePreviewAnimId;
-  let isBlackoutMode = false;
-  let sessionLogs = [];
-
-  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 100, enableAutoColor: true, bgColor: 'black', showClock: false, isBlackout: false, showTicker: false, tickerText: '' };
+  let sbState = { mode: 'countdown', text: '01:30', subText: '', isAuto: true, fontSize: 30, logoBase64: '', isBlinking: false, isPrompter: false, prompterSpeed: 3, isPlayingPrompter: false, isPresentation: false, presentationPath: '', currentSlide: 1, fileRefreshId: 0, livePrompterY: 1080, enableAutoColor: true, bgColor: 'black', showClock: false, isBlackout: false, showTicker: false, tickerText: '' };
   let lvState = Object.assign({}, sbState);
 
   function writeLog(msg) {
@@ -254,14 +292,17 @@
       document.getElementById('presentation-inputs').style.display = (mode === 'presentation') ? 'block' : 'none';
       if(mode === 'prompter') document.getElementById('speed-label').innerText = document.getElementById('prompter-speed').value;
 
-      sbState.mode = mode; sbState.isAuto = document.getElementById('auto-size').checked; sbState.fontSize = document.getElementById('font-size').value;
+      sbState.mode = mode; 
+      sbState.isAuto = document.getElementById('auto-size').checked; 
+      sbState.fontSize = document.getElementById('font-size').value;
       sbState.prompterSpeed = document.getElementById('prompter-speed').value;
       sbState.enableAutoColor = document.getElementById('chk-autocolor').checked;
       sbState.showClock = document.getElementById('chk-clock').checked;
       sbState.showTicker = document.getElementById('chk-ticker').checked;
       sbState.tickerText = document.getElementById('ticker-input').value;
-      sbState.isPrompter = (mode === 'prompter'); sbState.isPresentation = (mode === 'presentation');
-      sbState.bgColor = 'black'; // Default sb background
+      sbState.isPrompter = (mode === 'prompter'); 
+      sbState.isPresentation = (mode === 'presentation');
+      sbState.bgColor = 'black'; 
       
       if (mode === 'countdown') {
           let m = parseInt(document.getElementById('minutes').value) || 0; let s = parseInt(document.getElementById('seconds').value) || 0;
@@ -276,9 +317,9 @@
 
   function calculateAutoColor(stateObj, seconds) {
       if (!stateObj.enableAutoColor || stateObj.mode !== 'countdown') return 'black';
-      if (seconds <= 60) return '#4a0000'; // Merah Gelap
-      if (seconds <= 300) return '#524300'; // Kuning Gelap
-      return '#003300'; // Hijau Gelap
+      if (seconds <= 60) return '#4a0000'; // Merah 
+      if (seconds <= 300) return '#524300'; // Kuning 
+      return '#003300'; // Hijau 
   }
 
   function updateLive() {
@@ -289,45 +330,49 @@
   }
 
   async function renderBox(prefix, state) {
-      const wrapper = document.getElementById(prefix + '-content-wrapper');
-      const innerBox = document.getElementById(prefix + '-inner-box');
-      const textEl = document.getElementById(prefix + '-text');
-      const subTextEl = document.getElementById(prefix + '-subtext');
+      const centerWrapper = document.getElementById(prefix + '-center-wrapper');
+      const centerText = document.getElementById(prefix + '-center-text');
+      const centerSubtext = document.getElementById(prefix + '-center-subtext');
+      const scrollWrapper = document.getElementById(prefix + '-scroll-wrapper');
+      const scrollText = document.getElementById(prefix + '-scroll-text');
       const pdfCanvas = document.getElementById(prefix + '-pdf');
       const container = document.getElementById('vs-' + prefix);
       
-      // Terapkan Fitur Tambahan
       container.style.backgroundColor = state.bgColor;
       document.getElementById(prefix + '-clock').style.display = state.showClock ? 'block' : 'none';
       document.getElementById(prefix + '-blackout').style.opacity = state.isBlackout ? '1' : '0';
       
-      const tickerEl = document.getElementById(prefix + '-ticker');
-      if(state.showTicker && state.tickerText) { tickerEl.style.display = 'flex'; tickerEl.innerText = state.tickerText; } 
-      else { tickerEl.style.display = 'none'; }
+      const tickerBar = document.getElementById(prefix + '-ticker-bar');
+      if(state.showTicker && state.tickerText) { tickerBar.style.display = 'block'; document.getElementById(prefix + '-ticker-text').innerText = state.tickerText; } 
+      else { tickerBar.style.display = 'none'; }
 
-      textEl.innerText = state.text; subTextEl.innerText = state.subText;
-      subTextEl.style.display = state.subText ? 'block' : 'none';
+      centerText.innerText = state.text; centerSubtext.innerText = state.subText; scrollText.innerText = state.text;
+      if (state.subText) { centerSubtext.style.display = 'block'; } else { centerSubtext.style.display = 'none'; }
 
       if (state.isPresentation) {
-          wrapper.style.display = 'none'; pdfCanvas.style.display = 'block';
+          centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'none'; pdfCanvas.style.display = 'block';
       } else {
-          pdfCanvas.style.display = 'none'; wrapper.style.display = 'flex';
+          pdfCanvas.style.display = 'none'; 
           if (state.isPrompter) {
-              wrapper.style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
-              innerBox.style.display = 'block'; innerBox.style.paddingTop = '800px'; innerBox.style.paddingBottom = '1080px';
-              textEl.style.textAlign = 'left'; textEl.style.textTransform = 'none'; subTextEl.style.display = 'none';
-              innerBox.style.fontSize = (state.fontSize * 20) + 'px';
+              centerWrapper.style.display = 'none'; scrollWrapper.style.display = 'block';
+              document.getElementById(prefix + '-content-wrapper').style.transform = (prefix === 'lv') ? `translateY(${state.livePrompterY}px)` : `translateY(0px)`;
+              scrollText.style.fontSize = (state.fontSize * 20) + 'px';
           } else {
-              wrapper.style.transform = 'none'; innerBox.style.display = 'flex'; innerBox.style.paddingTop = '0'; innerBox.style.paddingBottom = '0';
-              textEl.style.textAlign = 'center'; textEl.style.textTransform = 'uppercase'; subTextEl.style.textAlign = 'center';
+              scrollWrapper.style.display = 'none'; centerWrapper.style.display = 'flex';
+              document.getElementById(prefix + '-content-wrapper').style.transform = 'none';
 
               if (state.isAuto) {
-                  let size = 45; innerBox.style.fontSize = (size * 20) + 'px';
-                  setTimeout(() => { while (innerBox.offsetHeight > 900 && size > 2) { size -= 1; innerBox.style.fontSize = (size * 20) + 'px'; } }, 10);
-              } else { innerBox.style.fontSize = (state.fontSize * 20) + 'px'; }
+                  let size = 450; centerText.style.fontSize = size + 'px'; centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                  while ((centerText.offsetHeight + centerSubtext.offsetHeight > 800 || centerText.scrollWidth > 1800) && size > 20) {
+                      size -= 10; centerText.style.fontSize = size + 'px'; centerSubtext.style.fontSize = (size * 0.35) + 'px';
+                  }
+              } else { 
+                  centerText.style.fontSize = (state.fontSize * 20) + 'px'; 
+                  centerSubtext.style.fontSize = ((state.fontSize * 20) * 0.35) + 'px';
+              }
           }
       }
-      if (state.isBlinking) textEl.classList.add('blink-red'); else textEl.classList.remove('blink-red');
+      if (state.isBlinking) centerText.classList.add('blink-red'); else centerText.classList.remove('blink-red');
   }
 
   function formatTime(sec) { let m = Math.floor(sec / 60).toString().padStart(2, '0'); let s = (sec % 60).toString().padStart(2, '0'); return `${m}:${s}`; }
@@ -342,8 +387,6 @@
 
   function start() {
       let oldMode = lvState.mode;
-      
-      // Update semua setting fitur saat di TAKE
       sbState.showTicker = document.getElementById('chk-ticker').checked;
       sbState.tickerText = document.getElementById('ticker-input').value;
       sbState.showClock = document.getElementById('chk-clock').checked;
@@ -428,6 +471,32 @@
       } catch(e) {}
   }
   document.getElementById('prompter-file').addEventListener('change', function(e) { if(e.target.files[0]) { currentPrompterFilePath = e.target.files[0].path; forceReloadPrompterFile(); } });
+
+  document.getElementById('logo-file').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if(file) {
+          const ext = file.name.split('.').pop().toLowerCase();
+          let mime = 'image/png';
+          if(ext === 'jpg' || ext === 'jpeg') mime = 'image/jpeg';
+          else if(ext === 'svg') mime = 'image/svg+xml';
+          logoBase64 = `data:${mime};base64,${fs.readFileSync(file.path).toString('base64')}`; updateStandby();
+      } else { logoBase64 = ""; updateStandby(); }
+  });
+
+  // MENJAGA AGAR PRESET LOKAL BISA DIREnder SECARA AMAN
+  let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
+  function renderCdTemplates() { document.getElementById('cd-template-select').innerHTML = '<option value="">-- Pilih Preset --</option>' + cdTemplates.map((t, i) => `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`).join(''); }
+  function saveCdTemplate() { cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" }); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); }
+  function deleteCdTemplate() { const s = document.getElementById('cd-template-select'); if(s.value !== "") { cdTemplates.splice(s.value, 1); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); } }
+  function loadCdTemplate() { const v = document.getElementById('cd-template-select').value; if(v !== "") { document.getElementById('minutes').value = cdTemplates[v].minutes; document.getElementById('seconds').value = cdTemplates[v].seconds; document.getElementById('cd-subtext').value = cdTemplates[v].subtext; updateStandby(); } }
+  renderCdTemplates();
+
+  let textTemplates = JSON.parse(localStorage.getItem('matadorTextTemplates')) || [];
+  function renderTemplates() { document.getElementById('template-select').innerHTML = '<option value="">-- Pilih Template --</option>' + textTemplates.map((t, i) => `<option value="${i}">Teks ${i+1}: ${t.substring(0, 15)}...</option>`).join(''); }
+  function saveTemplate() { const v = document.getElementById('custom-text').value; if(v) { textTemplates.push(v); localStorage.setItem('matadorTextTemplates', JSON.stringify(textTemplates)); renderTemplates(); } }
+  function deleteTemplate() { const s = document.getElementById('template-select'); if(s.value !== "") { textTemplates.splice(s.value, 1); localStorage.setItem('matadorTextTemplates', JSON.stringify(textTemplates)); renderTemplates(); document.getElementById('custom-text').value = ""; } }
+  function loadTextTemplate() { const v = document.getElementById('template-select').value; if(v !== "") { document.getElementById('custom-text').value = textTemplates[v]; updateStandby(); } }
+  renderTemplates();
 
   updateStandby(); updateLive();
 </script>
