@@ -131,7 +131,7 @@
           <input type="number" id="minutes" value="1" min="0" placeholder="Menit" oninput="updateStandby()">
           <input type="number" id="seconds" value="30" min="0" max="59" placeholder="Detik" oninput="updateStandby()">
       </div>
-      <input type="text" id="cd-subtext" style="margin-top:10px;" placeholder="Teks Bawah: Menuju Mulai Acara..." oninput="updateStandby()">
+      <input type="text" id="cd-subtext" style="margin-top:10px;" placeholder="Teks Bawah (Mengetik di sini akan update LIVE)..." oninput="updateStandby()">
       <button onclick="saveCdTemplate()" style="margin-top:5px; background:#17a2b8; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%;">💾 Simpan Preset Countdown</button>
   </div>
 
@@ -141,7 +141,7 @@
           <select id="template-select" onchange="loadTextTemplate()" style="flex: 3;"></select>
           <button onclick="deleteTemplate()" style="flex: 1; background:#6c757d; color:white; border:none; border-radius:6px; cursor:pointer;">Hapus</button>
       </div>
-      <textarea id="custom-text" rows="3" placeholder="Masukkan teks pengumuman..." oninput="updateStandby()"></textarea>
+      <textarea id="custom-text" rows="3" placeholder="Masukkan teks pengumuman (Live Update)..." oninput="updateStandby()"></textarea>
       <button onclick="saveTemplate()" style="margin-top:5px; background:#17a2b8; color:white; border:none; padding:8px; border-radius:6px; cursor:pointer; width:100%;">💾 Simpan Template Teks</button>
   </div>
 
@@ -168,7 +168,6 @@
       </div>
   </div>
 
-  <!-- FITUR PRO YANG SEBELUMNYA HILANG KINI KEMBALI -->
   <div class="control-group pro-group">
       <label>🛠️ Fitur Broadcast (PRO):</label>
       <div class="time-flex" style="align-items: center; margin-bottom: 10px;">
@@ -215,7 +214,7 @@
 </div>
 
 <script>
-  // DEKLARASI VARIABEL GLOBAL (ANTI CRASH)
+  // Variabel Global
   let timerInterval = null; 
   let liveTotalSeconds = 0; 
   let logoBase64 = ""; 
@@ -242,7 +241,6 @@
   window.addEventListener('resize', resizePreviews);
   setTimeout(resizePreviews, 100);
 
-  // Jam Mini Operator
   setInterval(() => {
       const now = new Date().toLocaleTimeString('id-ID', { hour12: false });
       document.getElementById('sb-clock').innerText = now;
@@ -283,6 +281,7 @@
   }
   function handleAutoSize() { document.getElementById('font-size').disabled = document.getElementById('auto-size').checked; updateStandby(); }
 
+  // FUNGSI UTAMA: UPDATE STANDBY & SINKRONISASI REAL-TIME KE LIVE
   function updateStandby() {
       const mode = document.getElementById('mode').value;
       
@@ -304,22 +303,52 @@
       sbState.isPresentation = (mode === 'presentation');
       sbState.bgColor = 'black'; 
       
+      // 1. AUTO-SYNC FITUR PRO LANGSUNG KE LIVE TV
+      lvState.showTicker = sbState.showTicker;
+      lvState.tickerText = sbState.tickerText;
+      lvState.showClock = sbState.showClock;
+      lvState.enableAutoColor = sbState.enableAutoColor;
+
+      // 2. AUTO-SYNC FORMAT VISUAL (Font Size) JIKA MODE SAMA
+      if (lvState.mode === sbState.mode) {
+          lvState.isAuto = sbState.isAuto;
+          lvState.fontSize = sbState.fontSize;
+      }
+
+      // 3. AUTO-SYNC TEKS TANPA MENGGANGGU TIMER
       if (mode === 'countdown') {
           let m = parseInt(document.getElementById('minutes').value) || 0; let s = parseInt(document.getElementById('seconds').value) || 0;
-          sbState.text = formatTime(m * 60 + s); sbState.subText = document.getElementById('cd-subtext').value;
-      } else if (mode === 'stopwatch') { sbState.text = "00:00"; sbState.subText = document.getElementById('cd-subtext').value;
-      } else if (mode === 'text') { sbState.text = document.getElementById('custom-text').value || "TEKS KOSONG"; sbState.subText = "";
-      } else if (mode === 'prompter') { sbState.text = document.getElementById('prompter-text').value || "NASKAH KOSONG"; sbState.subText = "";
-      } else if (mode === 'presentation') { sbState.text = "SLIDE " + sbState.currentSlide; sbState.subText = ""; }
+          sbState.text = formatTime(m * 60 + s); 
+          sbState.subText = document.getElementById('cd-subtext').value;
+          
+          if (lvState.mode === 'countdown') lvState.subText = sbState.subText; // Live Update
+      } else if (mode === 'stopwatch') { 
+          sbState.text = "00:00 (STANDBY)"; 
+          sbState.subText = document.getElementById('cd-subtext').value;
+          
+          if (lvState.mode === 'stopwatch') lvState.subText = sbState.subText; // Live Update
+      } else if (mode === 'text') { 
+          sbState.text = document.getElementById('custom-text').value || "TEKS KOSONG"; 
+          sbState.subText = "";
+          
+          if (lvState.mode === 'text') lvState.text = sbState.text; // Live Update
+      } else if (mode === 'prompter') { 
+          sbState.text = document.getElementById('prompter-text').value || "NASKAH KOSONG"; 
+          sbState.subText = "";
+      } else if (mode === 'presentation') { 
+          sbState.text = "SLIDE " + sbState.currentSlide; 
+          sbState.subText = ""; 
+      }
       
       renderBox('sb', sbState);
+      updateLive(); // Trigger perintah sinkronisasi otomatis ke TV!
   }
 
   function calculateAutoColor(stateObj, seconds) {
       if (!stateObj.enableAutoColor || stateObj.mode !== 'countdown') return 'black';
-      if (seconds <= 60) return '#4a0000'; // Merah 
-      if (seconds <= 300) return '#524300'; // Kuning 
-      return '#003300'; // Hijau 
+      if (seconds <= 60) return '#4a0000'; 
+      if (seconds <= 300) return '#524300'; 
+      return '#003300'; 
   }
 
   function updateLive() {
@@ -483,7 +512,7 @@
       } else { logoBase64 = ""; updateStandby(); }
   });
 
-  // MENJAGA AGAR PRESET LOKAL BISA DIREnder SECARA AMAN
+  // MENJAGA AGAR PRESET LOKAL BISA DIRENDER SECARA AMAN
   let cdTemplates = JSON.parse(localStorage.getItem('matadorCdTemplates')) || [];
   function renderCdTemplates() { document.getElementById('cd-template-select').innerHTML = '<option value="">-- Pilih Preset --</option>' + cdTemplates.map((t, i) => `<option value="${i}">[${t.minutes}m ${t.seconds}s] ${t.subtext.substring(0, 15)}...</option>`).join(''); }
   function saveCdTemplate() { cdTemplates.push({ minutes: document.getElementById('minutes').value || 0, seconds: document.getElementById('seconds').value || 0, subtext: document.getElementById('cd-subtext').value || "" }); localStorage.setItem('matadorCdTemplates', JSON.stringify(cdTemplates)); renderCdTemplates(); }
